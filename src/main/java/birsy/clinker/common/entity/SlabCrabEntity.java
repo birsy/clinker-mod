@@ -33,10 +33,11 @@ import net.tslat.smartbrainlib.api.core.sensor.vanilla.NearbyPlayersSensor;
 
 import java.util.List;
 
-public class SlabCrabEntity extends GroundLocomotionEntity implements SmartBrainOwner<SlabCrabEntity>, SkeletonParent<SlabCrabEntity, SlabCrabSkeleton> {
+public class SlabCrabEntity extends GroundLocomotionEntity<SlabCrabEntity> implements SmartBrainOwner<SlabCrabEntity>, SkeletonParent<SlabCrabEntity, SlabCrabSkeleton> {
 
-    public SlabCrabEntity(EntityType<? extends PathfinderMob> entityType, Level level) {
+    public SlabCrabEntity(EntityType<? extends GroundLocomotionEntity<SlabCrabEntity>> entityType, Level level) {
         super(entityType, level);
+        this.getMoveControl().turnSpeed = 0.01F;
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -59,30 +60,20 @@ public class SlabCrabEntity extends GroundLocomotionEntity implements SmartBrain
 
     @Override
     protected float getDefaultBodyYaw() {
-        BlockPos targetPos = this.getNavigation().getTargetPos();
-        float currentBodyRotation = this.getSyncedBodyRotation();
-        if (targetPos != null && Mth.length(this.locomotionVector.x, this.locomotionVector.z) > 0.05F) {
-            double dX = (targetPos.getX() + 0.5) - this.getX(),
-                   dZ = (targetPos.getZ() + 0.5) - this.getZ();
-            double lateralDistanceToTarget = Mth.length(dX, dZ);
-
-            float desiredAngle = this.getSyncedBodyRotation();
-            if (lateralDistanceToTarget > 0.1F) {
-                dX /= lateralDistanceToTarget; dZ /= lateralDistanceToTarget; // normalize
-
-                float angleToTarget = (float) Mth.atan2(-dX, dZ) * Mth.RAD_TO_DEG;
-                float angleDifference = Mth.degreesDifference(this.getSyncedBodyRotation(), angleToTarget + 90);
-                if (Math.abs(angleDifference) < 90) {
-                    desiredAngle = angleToTarget + 90;
-                } else {
-                    desiredAngle = angleToTarget - 90;
-                }
-            }
-            return Mth.rotLerp(0.25F, currentBodyRotation, desiredAngle);
+        if (Mth.length(this.locomotionVector.x, locomotionVector.z) > 0.05F) {
+            float angleToTarget = (float) Mth.atan2(-locomotionVector.x, locomotionVector.z) * Mth.RAD_TO_DEG;
+            float angleDifference = Mth.degreesDifference(this.getSyncedBodyRotation(), angleToTarget + 90);
+            return Math.abs(angleDifference) < 90 ?
+                    angleToTarget + 90 :
+                    angleToTarget - 90;
         }
+        return this.getSyncedBodyRotation();
+    }
 
-        // stop interpolating direction if there's no target or we're not fast enough.
-        return currentBodyRotation;
+    @Override
+    protected float getDefaultBodyTurnSpeed() {
+        if (locomotionVector != null && (locomotionVector.x != 0 || locomotionVector.z != 0)) return 0.5F;
+        return 0.05F;
     }
 
     @Override

@@ -12,12 +12,17 @@ import org.joml.Vector3fc;
 import java.util.List;
 
 public class GroundMoveControl extends MoveControl {
-    private final Vector3f locomotionVector = new Vector3f();
+    private final Vector3f desiredLocomotion = new Vector3f();
     private final GroundLocomotionEntity<?> entity;
+    public double acceleration = 0.1, turnSpeed = 0;
 
     public GroundMoveControl(GroundLocomotionEntity<?> entity) {
         super(entity);
         this.entity = entity;
+    }
+
+    public boolean isStrafing() {
+        return operation == Operation.STRAFE;
     }
 
     @Override
@@ -26,43 +31,76 @@ public class GroundMoveControl extends MoveControl {
                 entity.getAttributeValue(Attributes.MOVEMENT_SPEED) *
                 entity.speedModifier);
 
-        this.locomotionVector.zero();
-        entity.setLocomotionVector(0, 0, 0);
         switch (operation) {
             case MOVE_TO -> moveTo(baseSpeed);
             case STRAFE -> strafe(baseSpeed);
+            case WAIT -> desiredLocomotion.set(0);
         }
 
         // test if we should try to jump
         if (operation != Operation.WAIT && entity.horizontalCollision && entity.onGround()) {
-            Vec3 desiredPos = operation == Operation.MOVE_TO ?
-                    new Vec3(wantedX, wantedY, wantedZ) :
-                    new Vec3(entity.getX() + locomotionVector.x * 2,
-                            entity.getY() + locomotionVector.y * 2,
-                            entity.getZ() + locomotionVector.z * 2);
-            Vec3 locomotion = new Vec3(locomotionVector);
-            Vec3 stepUpMovement = Entity.collideBoundingBox(entity, locomotion,
-                    entity.getBoundingBox().move(0, entity.maxUpStep(), 0), entity.level(), List.of());
-            // todo: figure out a better way to estimate jump height
-            Vec3 jumpMovement = Entity.collideBoundingBox(entity, locomotion,
-                    entity.getBoundingBox().move(0, 1.1, 0), entity.level(), List.of());
-            if (jumpMovement.distanceToSqr(desiredPos) < stepUpMovement.distanceToSqr(desiredPos))
+            Vec3 locomotion = new Vec3(desiredLocomotion.x(), 0, desiredLocomotion.z());
+            Vec3 desiredDelta = operation == Operation.MOVE_TO ?
+                    new Vec3(wantedX, wantedY, wantedZ).subtract(entity.position()) :
+                    locomotion.scale(3);
+
+            Vec3 stepUpDelta = deltaWithClearance(entity.maxUpStep(), locomotion);
+            Vec3 jumpDelta = deltaWithClearance(estimateJumpHeight(), locomotion);
+
+            // we dont really care about vertical movement
+            stepUpDelta = stepUpDelta.multiply(1, 0, 1);
+            jumpDelta = jumpDelta.multiply(1, 0, 1);
+
+            if (jumpDelta.distanceToSqr(desiredDelta) < stepUpDelta.distanceToSqr(desiredDelta)) {
                 entity.getJumpControl().jump();
+            }
         }
 
+        // stop strafing if we're not strafing
         if (operation != Operation.STRAFE) {
-            // stop strafing if we're not strafing
             strafeForwards = 0;
             strafeRight = 0;
         }
 
-        float acceleration = 0.1F;
-        entity.setLocomotionVector(
-                Mth.approach(entity.previousLocomotionVector.x, locomotionVector.x, acceleration), 0,
-                Mth.approach(entity.previousLocomotionVector.z, locomotionVector.z, acceleration)
-        );
+        if (operation == Operation.MOVE_TO && (turnSpeed > 0 && turnSpeed < 1F)) {
+            double currentSpeed = Mth.length(entity.locomotionVector.x, entity.locomotionVector.z),
+                   desiredSpeed = Mth.length(desiredLocomotion.x, desiredLocomotion.z);
+            double speed = Mth.approach((float) currentSpeed, (float) desiredSpeed, (float) acceleration);
+            double currentAngle = Mth.atan2(entity.locomotionVector.x, entity.locomotionVector.z) * Mth.RAD_TO_DEG,
+                   desiredAngle = Mth.atan2(desiredLocomotion.x, desiredLocomotion.z) * Mth.RAD_TO_DEG;
+            double angle = Mth.rotLerp(
+                    (float) (turnSpeed * Math.clamp(speed / Math.max(baseSpeed, 0.001), 0, 1)),
+                    (float) currentAngle, (float) desiredAngle);
+            if (speed <= 0.005) angle = desiredAngle;
+            if (desiredSpeed < 0.005) angle = currentAngle;
+            angle = angle * Mth.DEG_TO_RAD;
+            entity.locomotionVector.set(Math.sin(angle) * speed, 0, Math.cos(angle) * speed);
+        } else {
+            Vector3f diff = new Vector3f(desiredLocomotion).sub(entity.locomotionVector.x, 0, entity.locomotionVector.z);
+            if (diff.lengthSquared() > acceleration * acceleration) diff.normalize((float) acceleration);
+            entity.locomotionVector.add(diff);
+        }
     }
-    
+
+    private Vec3 deltaWithClearance(double height, Vec3 delta) {
+        Vec3 upDelta = Entity.collideBoundingBox(entity, new Vec3(0, height, 0), entity.getBoundingBox(), entity.level(), List.of());
+        return Entity.collideBoundingBox(entity, delta, entity.getBoundingBox().move(upDelta), entity.level(), List.of())
+                .add(upDelta);
+    }
+
+    private double estimateJumpHeight() {
+        double jumpPower = entity.getJumpPower(1F);
+        double gravity = entity.getGravity();
+        if (jumpPower <= 0 || gravity <= 0) return 0;
+
+        double height = 0;
+        while (jumpPower > 0) {
+            height += jumpPower;
+            jumpPower = (jumpPower - gravity) * 0.98;
+        }
+        return height;
+    }
+
     private void moveTo(float speed) {
         double deltaX = wantedX - entity.getX(), deltaZ = wantedZ - entity.getZ();
         double lateralDistance = Math.max(Math.abs(deltaX), Math.abs(deltaZ));
@@ -70,13 +108,13 @@ public class GroundMoveControl extends MoveControl {
             operation = Operation.WAIT;
             return;
         }
-        locomotionVector.set(deltaX, 0, deltaZ);
-        locomotionVector.normalize().mul((float) Math.min(speed, Mth.length(deltaX, 0, deltaZ)));
+        desiredLocomotion.set(deltaX, 0, deltaZ);
+        desiredLocomotion.normalize().mul((float) Math.min(speed, Mth.length(deltaX, 0, deltaZ)));
     }
 
     private void strafe(float speed) {
         Vector3fc forward = entity.getBodyFacingDirection(1.0F);
-        locomotionVector.set(
+        desiredLocomotion.set(
                 (-forward.z() * strafeRight + forward.x() * strafeForwards) * speed, 0,
                 (forward.x() * strafeRight + forward.z() * strafeForwards) * speed
         );
