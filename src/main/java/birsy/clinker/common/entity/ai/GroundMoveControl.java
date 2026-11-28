@@ -20,10 +20,6 @@ public class GroundMoveControl extends MoveControl {
         this.entity = entity;
     }
 
-    public boolean isStrafing() {
-        return this.operation == Operation.STRAFE;
-    }
-
     @Override
     public void tick() {
         float baseSpeed = (float) (this.getSpeedModifier() *
@@ -34,12 +30,16 @@ public class GroundMoveControl extends MoveControl {
         entity.setLocomotionVector(0, 0, 0);
         switch (operation) {
             case MOVE_TO -> moveTo(baseSpeed);
-            case STRAFE  -> strafe(baseSpeed);
+            case STRAFE -> strafe(baseSpeed);
         }
 
         // test if we should try to jump
         if (operation != Operation.WAIT && entity.horizontalCollision && entity.onGround()) {
-            Vec3 desiredPos = new Vec3(wantedX, wantedY, wantedZ);
+            Vec3 desiredPos = operation == Operation.MOVE_TO ?
+                    new Vec3(wantedX, wantedY, wantedZ) :
+                    new Vec3(entity.getX() + locomotionVector.x * 2,
+                            entity.getY() + locomotionVector.y * 2,
+                            entity.getZ() + locomotionVector.z * 2);
             Vec3 locomotion = new Vec3(locomotionVector);
             Vec3 stepUpMovement = Entity.collideBoundingBox(entity, locomotion,
                     entity.getBoundingBox().move(0, entity.maxUpStep(), 0), entity.level(), List.of());
@@ -51,6 +51,7 @@ public class GroundMoveControl extends MoveControl {
         }
 
         if (operation != Operation.STRAFE) {
+            // stop strafing if we're not strafing
             strafeForwards = 0;
             strafeRight = 0;
         }
@@ -63,15 +64,12 @@ public class GroundMoveControl extends MoveControl {
     }
     
     private void moveTo(float speed) {
-        double deltaX = wantedX - entity.getX(), deltaY = wantedY - entity.getY(),
-               deltaZ = wantedZ - entity.getZ();
-
+        double deltaX = wantedX - entity.getX(), deltaZ = wantedZ - entity.getZ();
         double lateralDistance = Math.max(Math.abs(deltaX), Math.abs(deltaZ));
         if (lateralDistance <= entity.getBbWidth() * 0.5F) {
             operation = Operation.WAIT;
             return;
         }
-
         locomotionVector.set(deltaX, 0, deltaZ);
         locomotionVector.normalize().mul((float) Math.min(speed, Mth.length(deltaX, 0, deltaZ)));
     }
