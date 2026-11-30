@@ -81,9 +81,8 @@ public class GroundNavigationControl extends MultiFluidSmoothGroundNavigation {
             Vec3 segmentVector = nodePositions[segmentIndex + 1].subtract(segmentStart);
             double segmentLengthSqr = segmentVector.lengthSqr();
 
-            double projectionFraction = segmentLengthSqr < 1e-9
-                    ? 0
-                    : Mth.clamp(mobPosition.subtract(segmentStart).dot(segmentVector) / segmentLengthSqr, 0, 1);
+            double projectionFraction = segmentLengthSqr < 0.001
+                    ? 0 : Mth.clamp(mobPosition.subtract(segmentStart).dot(segmentVector) / segmentLengthSqr, 0, 1);
             Vec3 closestPointOnSegment = segmentStart.add(segmentVector.scale(projectionFraction));
 
             double offsetX = mobPosition.x - closestPointOnSegment.x,
