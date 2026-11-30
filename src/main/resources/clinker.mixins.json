@@ -31,6 +31,7 @@
     "common.FarmlandBlockMixin",
     "common.ItemEntityMixin",
     "common.LivingEntityMixin",
+    "common.PathFinderMixin",
     "common.PlayerMixin",
     "common.RandomizableContainerBlockEntityMixin",
     "common.RandomStateMixin",

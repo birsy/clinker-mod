@@ -83,7 +83,7 @@ public class ClinkerBiomeGenerationInfo {
                             .surfaceShape(new CrackleSurfaceShape(
                                     OthershoreGenerationConstants.LOWER_SHELF_HEIGHT + 15,
                                     OthershoreGenerationConstants.UPPER_SHELF_HEIGHT - 10,
-                                    OthershoreGenerationConstants.UPPER_SHELF_HEIGHT
+                                    OthershoreGenerationConstants.LOWER_SHELF_HEIGHT
                             ))
             );
 
@@ -107,7 +107,7 @@ public class ClinkerBiomeGenerationInfo {
             register(ClinkerBiomes.BRINE_SWAMP,
                     BiomeGenerationInfo.builder()
                             .surfaceShape(new BrineBeachSurfaceShape(
-                                    OthershoreGenerationConstants.SEA_HEIGHT + 1,
+                                    OthershoreGenerationConstants.SEA_HEIGHT - 4,
                                     OthershoreGenerationConstants.SEA_HEIGHT - 4))
                             .decorator(new BrineSwampSurfaceDecorator(OthershoreGenerationConstants.SEA_HEIGHT))
             );

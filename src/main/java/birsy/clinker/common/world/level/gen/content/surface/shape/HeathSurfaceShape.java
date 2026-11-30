@@ -15,8 +15,8 @@ public class HeathSurfaceShape extends CliffAndOverhangEdgeSurfaceShape {
     protected Synthesizer createSurfaceSynthesizer(Synthesizer biomeSdfSynthesizer) {
         return initSurfaceSynthesizer("heath_surface_shape")
                 .withNoises(FNLNoiseProvider.create("heathsurface"))
-                .withDependencies(UtilitySynthesizers.BASIC_NOISE_2D[4], UtilitySynthesizers.ROCKY_CLIFF_Y, biomeSdfSynthesizer)
-                .build(InterpolatingFieldResolution.COARSE_X_FINE_Y,
+                .withDependencies(UtilitySynthesizers.BASIC_NOISE_2D[4], UtilitySynthesizers.ROCKY_CLIFF_Y, UtilitySynthesizers.VORONOI_EDGE_DISTANCE_96, biomeSdfSynthesizer)
+                .build(InterpolatingFieldResolution.COARSE_XZ_FINE_Y,
                         ctx -> {
                             float heightmapNoise = ctx.noise(0).sample(ctx.x() / 200.0, ctx.z() / 200.0);
                             heightmapNoise += ctx.dependentValue(0) * 0.25F;
@@ -26,13 +26,13 @@ public class HeathSurfaceShape extends CliffAndOverhangEdgeSurfaceShape {
 
                             heightmap = Math.min(
                                     heightmap,
-                                    Mth.clampedMap(Math.abs(ctx.noise(0).sample(ctx.x() / 100.0, ctx.z() / 100.0)), 0F, 0.2F, baseHeight - 5, baseHeight + 15)
+                                    Mth.clampedMap(ctx.dependentValue(2), 7F, 20F, baseHeight - 3, baseHeight + 15)
                             );
 
                             // lerp towards our base height near the edges...
                             heightmap = Math.min(
                                     heightmap,
-                                    Mth.clampedMap(ctx.dependentValue(2), -24.0F, 0F, heightmap, baseHeight)
+                                    Mth.clampedMap(ctx.dependentValue(3), -24.0F, 0F, heightmap, baseHeight)
                             );
 
                             heightmap += ctx.dependentValue(0);

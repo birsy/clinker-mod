@@ -18,7 +18,7 @@ public class NewAshDunesSurfaceShape extends CliffAndOverhangEdgeSurfaceShape {
         return initSurfaceSynthesizer("ash_dunes_surface_shape_2")
                 .withNoises(FNLNoiseProvider.create("cliffs"))
                 .withDependencies(UtilitySynthesizers.BASIC_NOISE_2D[5], biomeSdfSynthesizer)
-                .build(InterpolatingFieldResolution.COARSE_X_FINE_Y, this::surface);
+                .build(InterpolatingFieldResolution.COARSE_XZ_FINE_Y, this::surface);
     }
 
     float surface(SynthesizerContext ctx) {

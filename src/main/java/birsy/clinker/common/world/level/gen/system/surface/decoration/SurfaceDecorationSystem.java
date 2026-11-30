@@ -187,28 +187,37 @@ public class SurfaceDecorationSystem {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int minSection = chunk.getMinSection(), maxSection = chunk.getMaxSection();
         int minX = chunk.getPos().getMinBlockX(), minZ = chunk.getPos().getMinBlockZ();
+
         for (int sectionIndex = minSection; sectionIndex < maxSection; sectionIndex++) {
             LevelChunkSection section = chunk.getSection(sectionIndex - minSection);
             if (section.hasOnlyAir()) continue;
             int sectionY = SectionPos.sectionToBlockCoord(sectionIndex);
 
+            // precompute all biome samplers...
+            section.getBiomes().getAll(
+                    biome -> decoratorToSamplers.computeIfAbsent(BiomeGenerationInfo.fromBiome(biome).decorator(), key -> fillNoiseSamplers(randomFactory, key))
+            );
+
             for (int sY = 0; sY < SectionPos.SECTION_SIZE; sY++) {
                 int y = sectionY + sY;
                 pos.setY(y);
-                int qY = QuartPos.fromBlock(y);
+                int qY = QuartPos.fromBlock(sY);
+
                 for (int sZ = 0; sZ < SectionPos.SECTION_SIZE; sZ++) {
                     int z = minZ + sZ;
                     pos.setZ(z);
+                    int qZ = QuartPos.fromBlock(sZ);
 
                     for (int sX = 0; sX < SectionPos.SECTION_SIZE; sX++) {
                         int x = minX + sX;
                         pos.setX(x);
+                        int qX = QuartPos.fromBlock(sX);
 
-                        Holder<Biome> biome = section.getNoiseBiome(sX & 3, sY & 3, sZ & 3);
+                        Holder<Biome> biome = section.getNoiseBiome(qX, qY, qZ);
                         SurfaceDecorator decorator = BiomeGenerationInfo.fromBiome(biome).decorator();
 
                         if (!section.getBlockState(sX, sY, sZ).isSolid()) continue;
-                        BlockState state = decorator.getFillBlock(pos, decoratorToSamplers.computeIfAbsent(decorator, key -> fillNoiseSamplers(randomFactory, key)));
+                        BlockState state = decorator.getFillBlock(pos, decoratorToSamplers.get(decorator));
                         if (state == null) continue;
                         section.setBlockState(sX, sY, sZ, state);
                     }

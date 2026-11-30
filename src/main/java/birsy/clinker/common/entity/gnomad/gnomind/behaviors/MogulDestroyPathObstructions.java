@@ -41,25 +41,13 @@ public class MogulDestroyPathObstructions<E extends GnomadMogulEntity> extends D
 
     @Override
     protected boolean checkExtraStartConditions(ServerLevel level, E entity) {
-        Path path = entity.getNavigation().getPath();
-        return EventHooks.canEntityGrief(level, entity) &&
-                path != null && !path.isDone() &&
-                entity.attackHandler.isAttacking();
+        return EventHooks.canEntityGrief(level, entity) && !entity.attackHandler.isAttacking();
     }
 
     @Override
     protected void start(E entity) {
         super.start(entity);
-
-        PathNavigation navigation = entity.getNavigation();
-        Path currentPath = navigation.getPath();
-        Node nextNode = currentPath.getNextNode();
-
-        Vec3 nodePos = nextNode.asVec3(),
-             entityPos = entity.position();
-        this.direction = nodePos.subtract(entityPos)
-                .normalize().scale(1.5);
-
+        this.direction = new Vec3(entity.locomotionVector);
         entity.attackHandler.beginAttack(entity.getRandom().nextBoolean() ? MogulAttackHandler.SWING_LEFT : MogulAttackHandler.SWING_RIGHT);
     }
 
@@ -71,17 +59,12 @@ public class MogulDestroyPathObstructions<E extends GnomadMogulEntity> extends D
 
     @Override
     protected void doDelayedAction(E entity) {
-        PathNavigation navigation = entity.getNavigation();
-        Path currentPath = navigation.getPath();
-        if (currentPath == null) return;
-
         AABB aabb = entity.getBoundingBox().expandTowards(direction).inflate(0.5F, 0, 0.5F);
         BlockPos.betweenClosedStream(aabb).forEach(pos -> {
             BlockState state = entity.level().getBlockState(pos);
             if (state.is(ClinkerTags.Blocks.MOGUL_DESTRUCTIBLE))
                 entity.level().destroyBlock(pos, entity.getRandom().nextInt(5) == 0, entity);
         });
-
     }
 
     @Override

@@ -112,7 +112,7 @@ public class ClinkerEntities {
                     .build(Clinker.resource("gnomad_mogul").toString()));
     public static final Supplier<EntityType<GnomadEntity>> GNOMAD = ENTITY_TYPES.register("gnomad", () ->
             EntityType.Builder.of(GnomadEntity::new, MobCategory.MONSTER)
-                    .sized(1.0f, 1.7f)
+                    .sized(0.9f, 1.7f)
                     .build(Clinker.resource("gnomad").toString()));
     public static final Supplier<EntityType<GnomadRuntEntity>> GNOMAD_RUNT = ENTITY_TYPES.register("gnomad_runt", () ->
             EntityType.Builder.of(GnomadRuntEntity::new, MobCategory.MONSTER)

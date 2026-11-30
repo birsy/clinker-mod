@@ -5,6 +5,7 @@ import birsy.clinker.common.world.level.gen.content.synthesizers.UtilitySynthesi
 import birsy.clinker.common.world.level.gen.system.sampling.field.InterpolatingFieldResolution;
 import birsy.clinker.common.world.level.gen.system.sampling.synthesizer.Synthesizer;
 import birsy.clinker.common.world.level.gen.system.surface.shape.SurfaceShape;
+import birsy.clinker.core.Clinker;
 import net.minecraft.util.Mth;
 
 public abstract class CliffAndOverhangEdgeSurfaceShape extends SurfaceShape {
@@ -35,14 +36,16 @@ public abstract class CliffAndOverhangEdgeSurfaceShape extends SurfaceShape {
         this.cliffOutset = cliffOutset;
         this.overhangBaseHeight = overhangBaseHeight;
         this.overhangOutset = overhangOutset;
-
         this.overhangDepth = cliffOutset - overhangOutset;
+        if (this.overhangBaseHeight > this.cliffBaseHeight || this.cliffBaseHeight > this.baseHeight)
+            throw new IllegalArgumentException("invalid base heights! must be in ascending order: {" +
+                    this.overhangBaseHeight + ", " + this.cliffBaseHeight + ", " + this.baseHeight + "}");
     }
 
     protected CliffAndOverhangEdgeSurfaceShape(int surfaceHeight, int lowerSurfaceBound, int upperSurfaceBound, int cliffBaseHeight) {
         this(surfaceHeight, lowerSurfaceBound, upperSurfaceBound,
                 cliffBaseHeight, 28,
-                OthershoreGenerationConstants.SEA_HEIGHT, 28 - 20);
+                Math.min(cliffBaseHeight - 1, OthershoreGenerationConstants.SEA_FLOOR_HEIGHT), 28 - 20);
     }
 
 
@@ -51,17 +54,13 @@ public abstract class CliffAndOverhangEdgeSurfaceShape extends SurfaceShape {
     protected Synthesizer createCliffSynthesizer(Synthesizer biomeSdfSynthesizer) {
         return Synthesizer.builder("cliffs_surface_shape")
                 .withDependencies(biomeSdfSynthesizer, UtilitySynthesizers.ROCKY_CLIFF_Y, UtilitySynthesizers.ROCKY_CLIFF_PILLAR)
-                .build(InterpolatingFieldResolution.COARSE_X_FINE_Y,
+                .build(InterpolatingFieldResolution.COARSE_XZ_FINE_Y,
                         ctx -> {
-                            float y = ctx.dependentValue(1);
+                            float stratifiedY = ctx.dependentValue(1);
                             float pillars = ctx.dependentValue(2) * overhangDepth;
-                            boolean isOverhang = y > cliffBaseHeight;
-                            float extent = isOverhang ?
-                                    Mth.clampedMap(y, baseHeight, cliffBaseHeight, 0, 1) :
-                                    Mth.clampedMap(y, cliffBaseHeight, overhangBaseHeight, 1, 0);
-                            extent = isOverhang ?
-                                    Mth.lerp(extent, 0, cliffOutset) :
-                                    Mth.lerp(extent * extent * extent, overhangOutset + pillars, cliffOutset);
+                            float extent = ctx.y() < cliffBaseHeight ?
+                                    Mth.clampedMap(Mth.lerp(0.5F, ctx.y(), stratifiedY), overhangBaseHeight, cliffBaseHeight, overhangOutset + pillars, cliffOutset) :
+                                    Mth.clampedMap(stratifiedY, cliffBaseHeight, baseHeight, cliffOutset, 0);
                             return ctx.dependentValue(0) - extent;
                         }
                 );
@@ -73,7 +72,7 @@ public abstract class CliffAndOverhangEdgeSurfaceShape extends SurfaceShape {
         if (surfaceContainedInChunk) {
             return Synthesizer.builder("cliff_combiner_with_surface")
                     .withDependencies(cliffSynthesizer, createSurfaceSynthesizer(biomeSdfSynthesizer))
-                    .build(InterpolatingFieldResolution.COARSE_X_FINE_Y,
+                    .build(InterpolatingFieldResolution.COARSE_XZ_FINE_Y,
                             ctx -> {
                                 float surfaceDist = ctx.dependentValue(1);
                                 float cliffDist = ctx.dependentValue(0);
@@ -83,7 +82,7 @@ public abstract class CliffAndOverhangEdgeSurfaceShape extends SurfaceShape {
         } else {
             return Synthesizer.builder("cliff_combiner_with_surface_placeholder")
                     .withDependencies(cliffSynthesizer)
-                    .build(InterpolatingFieldResolution.COARSE_X_FINE_Y,
+                    .build(InterpolatingFieldResolution.COARSE_XZ_FINE_Y,
                             ctx -> {
                                 float surfaceDist = ctx.y() - baseHeight;
                                 float cliffDist = ctx.dependentValue(0);

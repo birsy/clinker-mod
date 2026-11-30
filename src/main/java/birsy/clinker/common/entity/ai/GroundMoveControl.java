@@ -104,7 +104,7 @@ public class GroundMoveControl extends MoveControl {
     private void moveTo(float speed) {
         double deltaX = wantedX - entity.getX(), deltaZ = wantedZ - entity.getZ();
         double lateralDistance = Math.max(Math.abs(deltaX), Math.abs(deltaZ));
-        if (lateralDistance <= entity.getBbWidth() * 0.5F) {
+        if (lateralDistance <= entity.getBbWidth() * 0.2F) {
             operation = Operation.WAIT;
             return;
         }

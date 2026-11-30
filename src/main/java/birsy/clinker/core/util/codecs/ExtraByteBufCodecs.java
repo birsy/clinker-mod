@@ -125,14 +125,9 @@ public class ExtraByteBufCodecs {
         }
     };
 
-    public static final StreamCodec<ByteBuf, Path> PATH = new StreamCodec<>() {
-        public Path decode(ByteBuf buffer) {
-            return Path.createFromStream(new FriendlyByteBuf(buffer));
-        }
-        public void encode(ByteBuf buffer, Path path) {
-            path.writeToStream(new FriendlyByteBuf(buffer));
-        }
-    };
+    public static final StreamCodec<FriendlyByteBuf, Path> PATH = StreamCodec.of(
+            (buf, path) -> path.writeToStream(buf), Path::createFromStream
+    );
 
     public static final StreamCodec<ByteBuf, Colorc> COLOR = StreamCodec.of((buf, col) -> buf.writeInt(col.argb()), (buf) -> new Color(buf.readInt(), true));
 

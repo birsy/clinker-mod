@@ -11,11 +11,23 @@ public class FlatWithSmoothEdgeSurfaceShape extends SmoothEdgeSurfaceShape {
     }
 
     @Override
+    protected Synthesizer createHeightmapSynthesizer(Synthesizer biomeSdfSynthesizer) {
+        return Synthesizer.builder("heightmap_wrapper")
+                .withDependencies(biomeSdfSynthesizer, super.createHeightmapSynthesizer(biomeSdfSynthesizer), UtilitySynthesizers.HEIGHT_OFFSET)
+                .build(InterpolatingFieldResolution.COARSE_2D,
+                        ctx -> {
+                            return ctx.dependentValue(1) +
+                                    ctx.dependentValue(2) * 2 * Mth.clampedMap(ctx.dependentValue(0), minimumBiomeDistance, maximumBiomeDistance, 1, 0);
+                        }
+                );
+    }
+
+    @Override
     protected Synthesizer createSurfaceSynthesizer(Synthesizer biomeSdfSynthesizer, Synthesizer heightmapSynthesizer, boolean nearbySurface) {
         return initSurfaceSynthesizer("flat_surface_shape")
                 .withRange(nearbySurface ? minSurfaceY : Math.min(minSurfaceY, expectedBorderHeight), maxSurfaceY)
                 .withDependencies(biomeSdfSynthesizer, heightmapSynthesizer, UtilitySynthesizers.HEIGHT_OFFSET)
-                .build(InterpolatingFieldResolution.COARSE_X_FINE_Y,
+                .build(InterpolatingFieldResolution.COARSE_XZ_FINE_Y,
                         ctx -> {
                             float biomeDist = ctx.dependentValue(0),
                                   heightmap = ctx.dependentValue(1),

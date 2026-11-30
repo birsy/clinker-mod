@@ -16,8 +16,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.behavior.BehaviorControl;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.npc.InventoryCarrier;
 import net.minecraft.world.entity.schedule.Activity;
+import net.minecraft.world.level.pathfinder.Node;
+import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.level.pathfinder.Target;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -30,17 +34,8 @@ import java.util.Set;
 
 public record ClientboundBrainDebugPacket(BrainDebugPayload.BrainDump dump) implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<ClientboundBrainDebugPacket> TYPE = new CustomPacketPayload.Type<>(Clinker.resource("debug/brain"));
-    public static final StreamCodec<ByteBuf, ClientboundBrainDebugPacket> STREAM_CODEC = StreamCodec.composite(
-            new StreamCodec<>() {
-                @Override
-                public void encode(ByteBuf buffer, BrainDebugPayload.BrainDump brain) {
-                    brain.write(new FriendlyByteBuf(buffer));
-                }
-                @Override
-                public BrainDebugPayload.BrainDump decode(ByteBuf buffer) {
-                    return new BrainDebugPayload.BrainDump(new FriendlyByteBuf(buffer));
-                }
-            }, ClientboundBrainDebugPacket::dump,
+    public static final StreamCodec<FriendlyByteBuf, ClientboundBrainDebugPacket> STREAM_CODEC = StreamCodec.composite(
+            StreamCodec.of((buf, payload) -> payload.write(buf), BrainDebugPayload.BrainDump::new), ClientboundBrainDebugPacket::dump,
             ClientboundBrainDebugPacket::new
     );
 
@@ -57,20 +52,24 @@ public record ClientboundBrainDebugPacket(BrainDebugPayload.BrainDump dump) impl
 
             Set<BlockPos> POIs = new HashSet<>();
 
+            Path path = entity.getNavigation().getPath();
+            if (path != null) {
+                Path.DebugData debugData = path.debugData();
+                if (debugData == null)
+                    path.setDebug(new Node[0], new Node[0], Set.of(new Target(path.getEndNode())));
+                debugData = path.debugData();
+                if (debugData == null || debugData.targetNodes().isEmpty())
+                    path = null;
+            }
             return new BrainDebugPayload.BrainDump(
-                    entity.getUUID(),
-                    entity.getId(),
+                    entity.getUUID(), entity.getId(),
                     DebugEntityNameGenerator.getEntityName(entity),
-                    "N/A",
-                    0,
-                    entity.getHealth(),
-                    entity.getMaxHealth(),
-                    entity.position(), inventory, entity.getNavigation().getPath(),
+                    "N/A", entity.getExperienceReward((ServerLevel) entity.level(), null),
+                    entity.getHealth(), entity.getMaxHealth(),
+                    entity.position(), inventory, path,
                     false,
                     entity.isAggressive() ? 1 : 0,
-                    activities,
-                    behaviors,
-                    memories,
+                    activities, behaviors, memories,
                     List.of(),
                     POIs, Set.of());
         }));

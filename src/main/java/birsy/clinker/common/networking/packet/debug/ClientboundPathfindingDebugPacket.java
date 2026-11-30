@@ -4,6 +4,7 @@ import birsy.clinker.core.Clinker;
 import birsy.clinker.core.util.codecs.ExtraByteBufCodecs;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -15,7 +16,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record ClientboundPathfindingDebugPacket(Path path, float maxDistanceToWaypoint, int id) implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<ClientboundPathfindingDebugPacket> TYPE = new CustomPacketPayload.Type<>(Clinker.resource("debug/path"));
-    public static final StreamCodec<ByteBuf, ClientboundPathfindingDebugPacket> STREAM_CODEC = StreamCodec.composite(
+    public static final StreamCodec<FriendlyByteBuf, ClientboundPathfindingDebugPacket> STREAM_CODEC = StreamCodec.composite(
             ExtraByteBufCodecs.PATH, ClientboundPathfindingDebugPacket::path,
             ByteBufCodecs.FLOAT, ClientboundPathfindingDebugPacket::maxDistanceToWaypoint,
             ByteBufCodecs.INT, ClientboundPathfindingDebugPacket::id,

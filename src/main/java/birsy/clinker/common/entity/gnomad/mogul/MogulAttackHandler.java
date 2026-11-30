@@ -1,6 +1,7 @@
 package birsy.clinker.common.entity.gnomad.mogul;
 
 import birsy.clinker.client.entity.gnomad.mogul.GnomadMogulAnimator;
+import birsy.clinker.core.Clinker;
 import foundry.veil.api.client.necromancer.animation.Animator;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;

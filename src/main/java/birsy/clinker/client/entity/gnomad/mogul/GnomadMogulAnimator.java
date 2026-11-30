@@ -1,13 +1,18 @@
 package birsy.clinker.client.entity.gnomad.mogul;
 
 import birsy.clinker.common.entity.gnomad.mogul.MogulAttackHandler;
+import birsy.clinker.core.Clinker;
 import birsy.clinker.core.util.MathUtils;
 import birsy.clinker.common.entity.gnomad.mogul.GnomadMogulEntity;
 import foundry.veil.api.client.necromancer.Bone;
 import foundry.veil.api.client.necromancer.animation.Animation;
 import foundry.veil.api.client.necromancer.animation.Animator;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.tslat.smartbrainlib.util.RandomUtil;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
@@ -22,7 +27,7 @@ public class GnomadMogulAnimator extends Animator<GnomadMogulEntity, GnomadMogul
     private boolean maskShaking = false;
     private float desiredLookPitchOffset = 0, lookPitchOffset = 0,
             desiredLookYawOffset = 0, lookYawOffset = 0;
-
+    private float renderOffset = 0;
     private float floatingTransition = 0;
     private float sitFactor = 0.0F;
     public final SurveyorWheel stepCounter = new SurveyorWheel(0.4F);
@@ -246,14 +251,18 @@ public class GnomadMogulAnimator extends Animator<GnomadMogulEntity, GnomadMogul
         protected static MaskAnimation INSTANCE = new MaskAnimation();
         @Override
         public void apply(GnomadMogulEntity entity, GnomadMogulSkeleton skeleton, float mixFactor, float time) {
-            float headShake = Mth.sin(time * 0.44F) * mixFactor * 0.05F * Mth.RAD_TO_DEG;
-            float faceShake = Mth.sin(time * 0.44F) * mixFactor * 0.25F * Mth.RAD_TO_DEG;
+            float neckShake = Mth.sin(time * 0.44F + 1.0F) * mixFactor * 0.05F * Mth.RAD_TO_DEG;
+            float headShake = Mth.sin(time * 0.44F + 0.5F) * mixFactor * 0.05F * Mth.RAD_TO_DEG;
+            float faceShake = Mth.sin(time * 0.44F + 0.0F) * mixFactor * 0.25F * Mth.RAD_TO_DEG;
+            float hatShake = Mth.sin(time * 0.44F - 0.5F) * mixFactor * 0.25F * Mth.RAD_TO_DEG;
 
+            skeleton.MogulBody.rotateDeg(hatShake * 0.1F, Z);
+            skeleton.MogulNeck.rotateDeg(neckShake, Z);
             skeleton.MogulHead.rotateDeg(headShake, Z);
-            skeleton.MogulHelmetBase.rotateDeg(faceShake * -0.1F, Z);
-            skeleton.MogulRightHelmetFlap.rotateDeg(-faceShake * 0.25F, X);
-            skeleton.MogulLeftHelmetFlap .rotateDeg( faceShake * 0.25F, X);
             skeleton.MogulFace.rotateDeg(faceShake, Z);
+            skeleton.MogulHelmetBase.rotateDeg(hatShake * -0.1F, Z);
+            skeleton.MogulRightHelmetFlap.rotateDeg( hatShake * 0.5F, X);
+            skeleton.MogulLeftHelmetFlap .rotateDeg( -hatShake * 0.5F, X);
         }
     }
 

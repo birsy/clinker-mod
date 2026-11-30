@@ -297,7 +297,7 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
                         worldFeatures.byCapability(ModifiesCaveSynthesizer.class).stream()
                                 .map(modifier -> modifier.caveSynthesizerPass(Integer.MIN_VALUE, surfaceSynth.maxY, worldFeatureContext))
                                 .toArray(Synthesizer.PassBuilder[]::new)
-                ).build(InterpolatingFieldResolution.COARSE,
+                ).build(InterpolatingFieldResolution.COARSE_XZ_FINE_Y,
                         (ctx) -> MathUtils.smoothMin(ctx.dependentValue(0), ctx.dependentValue(1), 4.0F)
                 );
 

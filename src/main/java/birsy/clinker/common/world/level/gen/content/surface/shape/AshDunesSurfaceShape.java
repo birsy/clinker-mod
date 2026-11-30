@@ -16,28 +16,34 @@ public class AshDunesSurfaceShape extends CliffAndOverhangEdgeSurfaceShape {
     protected Synthesizer createSurfaceSynthesizer(Synthesizer biomeSdfSynthesizer) {
         return initSurfaceSynthesizer("ash_dunes_surface_shape")
                 .withNoises(FNLNoiseProvider.create("cliffs"))
-                .withDependencies(UtilitySynthesizers.BASIC_NOISE_2D[4], UtilitySynthesizers.ROCKY_CLIFF_Y, biomeSdfSynthesizer)
-                .build(InterpolatingFieldResolution.COARSE_X_FINE_Y, this::surface);
+                .withDependencies(UtilitySynthesizers.BASIC_NOISE_2D[4], UtilitySynthesizers.BASIC_NOISE_2D[6],
+                                  UtilitySynthesizers.ROUGH_NOISE_192_2D, UtilitySynthesizers.ROCKY_CLIFF_Y,
+                                  biomeSdfSynthesizer)
+                .build(InterpolatingFieldResolution.COARSE_XZ_FINE_Y, this::surface);
     }
 
     float surface(SynthesizerContext ctx) {
         float y = ctx.y();
-        float duneNoise = ctx.dependentValue(0);
+        float duneNoise = ctx.dependentValue(0),
+                erosion = ctx.dependentValue(1),
+                cliffs = ctx.dependentValue(2),
+                rockyY = ctx.dependentValue(3),
+                biomeDist = ctx.dependentValue(4);
+
         float duneHeight = (1F - Mth.abs(duneNoise)) * 2F - 1F;
 
         float heightmap = Mth.clampedMap(
-                ctx.noise(0).sample(ctx.x() / 200.0, ctx.z() / 200.0) * 200F,
-                0.0F, 5F, baseHeight, baseHeight + 10
+                cliffs * 192F,
+                0.0F, 5F, 0, 1
         );
+        erosion = erosion * 0.5F + 0.5F;
+        heightmap = Mth.lerp(erosion, heightmap, 0.5F);
+        heightmap = baseHeight + heightmap * 10;
 
         // lerp towards our base height near the edges...
-        heightmap = Math.min(
-                heightmap,
-                Mth.clampedMap(ctx.dependentValue(2), -24.0F, 0F, heightmap, baseHeight)
-        );
+        heightmap = Math.min(heightmap, Mth.clampedMap(biomeDist, -24.0F, 0F, heightmap, baseHeight));
 
-        float rockyY = Mth.lerp((duneNoise * 0.5F + 0.5F) * 0.7F, y, ctx.dependentValue(1));
-
+        rockyY = Mth.lerp((duneNoise * 0.5F + 0.5F) * 0.7F, y, rockyY);
         return rockyY - heightmap - duneHeight * 5;
     }
 }

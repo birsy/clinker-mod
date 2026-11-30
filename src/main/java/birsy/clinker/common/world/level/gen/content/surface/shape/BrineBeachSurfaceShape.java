@@ -3,10 +3,7 @@ package birsy.clinker.common.world.level.gen.content.surface.shape;
 import birsy.clinker.common.world.level.gen.content.synthesizers.UtilitySynthesizers;
 import birsy.clinker.common.world.level.gen.system.sampling.field.InterpolatingFieldResolution;
 import birsy.clinker.common.world.level.gen.system.sampling.noise.FNLNoiseProvider;
-import birsy.clinker.common.world.level.gen.system.sampling.noise.NoiseProvider;
 import birsy.clinker.common.world.level.gen.system.sampling.synthesizer.Synthesizer;
-import birsy.clinker.common.world.level.gen.system.sampling.synthesizer.SynthesizerContext;
-import birsy.clinker.core.Clinker;
 import birsy.clinker.core.util.MathUtils;
 import net.minecraft.util.Mth;
 
@@ -33,24 +30,24 @@ public class BrineBeachSurfaceShape extends SmoothEdgeSurfaceShape {
                 .build(InterpolatingFieldResolution.COARSE_2D, ctx -> {
                     return Mth.clampedMap(ctx.noise(0).sample(ctx.x(), ctx.z()),
                             -1F, 1F,
-                            baseHeight - 5, baseHeight + 15
+                            baseHeight, baseHeight + 20
                     );
                 });
 
         return initSurfaceSynthesizer("flat_surface_shape")
                 .withDependencies(heightmapSynthesizer, islandShapeSynthesizer, islandHeightSynthesizer, UtilitySynthesizers.ROCKY_CLIFF_PILLAR, UtilitySynthesizers.BASIC_NOISE_2D[4])
-                .build(InterpolatingFieldResolution.COARSE_X_FINE_Y, ctx -> {
+                .build(InterpolatingFieldResolution.COARSE_XZ_FINE_Y, ctx -> {
                     int y = ctx.y();
-                    float baseHeight = ctx.dependentValue(0) + ctx.dependentValue(4) * 3;
-                    float heightMapDensity = y - (baseHeight - 3);
+                    float islandBaseHeight = 4 + ctx.dependentValue(0) + ctx.dependentValue(4) * 3;
+                    float heightMapDensity = y - (islandBaseHeight - 3);
                     float islandShape = ctx.dependentValue(1);
 
                     float islandHeight = ctx.dependentValue(2);
                     float upperIslandDensity = y - islandHeight;
 
-                    float islandErosionHeight = Mth.lerp(0.1F, baseHeight, islandHeight);
+                    float islandErosionHeight = Mth.lerp(0.1F, islandBaseHeight, islandHeight);
                     float erosion = y < islandErosionHeight ?
-                            Mth.clampedMap(y, baseHeight, islandErosionHeight, 0, 1) :
+                            Mth.clampedMap(y, islandBaseHeight, islandErosionHeight, 0, 1) :
                             Mth.clampedMap(y, islandErosionHeight, islandHeight, 1, 0);
                     //erosion = Mth.sqrt(erosion);
                     float erosionStrength = (1F - ctx.dependentValue(3)) * 30.0F;

@@ -63,7 +63,7 @@ public record BiomeGenerationInfo(ResourceKey<Biome> biomeKey,
             return this.surfaceShape(new OffsetScaleSurfaceShape(height, expectedNeighborHeight, 16.0F, 1.5F));
         }
         public Builder placeholderSurfaceShape(int height) {
-            return this.placeholderSurfaceShape(height, OthershoreGenerationConstants.SEA_HEIGHT);
+            return this.placeholderSurfaceShape(height, OthershoreGenerationConstants.SEA_FLOOR_HEIGHT);
         }
 
         public Builder decorator(SurfaceDecorator decorator) {

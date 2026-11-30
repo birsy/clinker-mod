@@ -1,6 +1,5 @@
 package birsy.clinker.common.world.level.gen.system.surface.shape;
 
-import birsy.clinker.common.world.level.gen.content.synthesizers.UtilitySynthesizers;
 import birsy.clinker.common.world.level.gen.system.biome.BiomeGenerationInfo;
 import birsy.clinker.common.world.level.gen.system.biome.placement.BiomeCache2d;
 import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureContext;
@@ -18,7 +17,6 @@ import net.minecraft.core.QuartPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.chunk.ChunkAccess;
 
 import java.util.*;
 
@@ -86,7 +84,7 @@ public class SurfaceShapeSystem {
                                 .map(modifier -> modifier.surfaceSynthesizerPass(finalMinimumRange, finalMaximumRange, worldFeatureContext))
                                 .toArray(Synthesizer.PassBuilder[]::new)
                 )
-                .build(InterpolatingFieldResolution.COARSE_X_FINE_Y,
+                .build(InterpolatingFieldResolution.COARSE_XZ_FINE_Y,
                         ctx -> {
                             float dist = 100;
                             for (int i = 0; i < dependencies.length; i++) {

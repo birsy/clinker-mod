@@ -28,7 +28,7 @@ public class SurfaceDecorationHelpers {
     }
 
     public static boolean steepnessThreshold(SurfaceDecorationContext ctx, int threshold) {
-        return ctx.maxUpwardsOffset() + ctx.maxDownwardsOffset() <= threshold;
+        return ctx.maxDownwardsOffset() <= threshold;
     }
 
     public static boolean steepnessThreshold(

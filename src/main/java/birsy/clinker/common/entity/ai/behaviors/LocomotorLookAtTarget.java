@@ -10,7 +10,7 @@ import java.util.function.Function;
 
 public class LocomotorLookAtTarget<E extends GroundLocomotionEntity> extends LookAtTarget<E> {
     private Function<E, Float> transitionSpeedGetter = entity -> 1.0F;
-    private Function<E, Float> lookSpeedGetter = entity -> 1.0F;
+    private Function<E, Float> lookSpeedGetter = entity -> 0.5F;
     private Function<E, Integer> priorityGetter = entity -> 0;
 
     public LocomotorLookAtTarget() { super(); }

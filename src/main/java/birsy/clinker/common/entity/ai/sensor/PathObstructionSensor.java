@@ -1,5 +1,7 @@
 package birsy.clinker.common.entity.ai.sensor;
 
+import birsy.clinker.common.entity.GroundLocomotionEntity;
+import birsy.clinker.core.Clinker;
 import birsy.clinker.core.registry.ClinkerTags;
 import birsy.clinker.core.registry.entity.ClinkerMemoryModules;
 import birsy.clinker.core.registry.entity.ClinkerSensors;
@@ -42,19 +44,24 @@ public class PathObstructionSensor<E extends PathfinderMob> extends ExtendedSens
     protected void doTick(ServerLevel level, E entity) {
         super.doTick(level, entity);
 
-        PathNavigation navigation = entity.getNavigation();
-        Path currentPath = navigation.getPath();
-        if (currentPath == null || currentPath.isDone()) {
-            BrainUtils.clearMemory(entity, ClinkerMemoryModules.PATH_OBSTRUCTED.get());
-            return;
+        Vec3 direction;
+        if (entity instanceof GroundLocomotionEntity<?> groundLocomotionEntity) {
+            direction = new Vec3(groundLocomotionEntity.locomotionVector).normalize().scale(2);
+        } else {
+            PathNavigation navigation = entity.getNavigation();
+            Path currentPath = navigation.getPath();
+            if (currentPath == null || currentPath.isDone()) {
+                BrainUtils.clearMemory(entity, ClinkerMemoryModules.PATH_OBSTRUCTED.get());
+                return;
+            }
+            Node nextNode = currentPath.getNextNode();
+
+            Vec3 nodePos = nextNode.asVec3(),
+                    entityPos = entity.position();
+            direction = nodePos.subtract(entityPos)
+                    .normalize().scale(2);
         }
 
-        Node nextNode = currentPath.getNextNode();
-
-        Vec3 nodePos = nextNode.asVec3(),
-             entityPos = entity.position();
-        Vec3 direction = nodePos.subtract(entityPos)
-                .normalize().scale(2);
         AABB aabb = entity.getBoundingBox().expandTowards(direction).inflate(0.5F, 0, 0.5F);;
         aabb = aabb.setMinY(aabb.minY + entity.maxUpStep()); // account for step up height not blocking movement
         boolean obstructed = BlockPos.betweenClosedStream(aabb)

@@ -11,7 +11,7 @@ import net.minecraft.util.Mth;
 public class UtilitySynthesizers {
     public static final Synthesizer ROCKY_CLIFF_Y = Synthesizer.builder("rocky_cliff_y")
             .withNoises(VoronoiNoiseProvider.create("rocky_cliff", 0.5F, 3))
-            .build(InterpolatingFieldResolution.VERY_COARSE_X_FINE_Y,
+            .build(InterpolatingFieldResolution.VERY_COARSE_XZ_FINE_Y,
                     ctx -> {
                         double x = ctx.x() / 32.0, z = ctx.z() / 32.0;
                         return ctx.noise(0).sampleSet(x, ctx.y() / 12.0, z)[1] * 12.0F;
@@ -24,14 +24,14 @@ public class UtilitySynthesizers {
                         float freq = 24.0F;
                         return Mth.clampedMap(
                                 ctx.noise(0).sample(ctx.x() / freq, ctx.z() / freq),
-                                0.25F, 0.8F,
+                                0F, 0.8F,
                                 0, 1
                         );
                     }
             );
 
     public static final Synthesizer HEIGHT_OFFSET = Synthesizer.builder("height_offset")
-            .withNoises(FNLNoiseProvider.create("offset"))
+            .withNoises(FNLNoiseProvider.create("offset", 1, 2))
             .build(InterpolatingFieldResolution.COARSE_2D,
                     ctx -> {
                         double freq = 32.0;
@@ -41,7 +41,7 @@ public class UtilitySynthesizers {
 
     public static final Synthesizer SURFACE_OFFSET = Synthesizer.builder("surface_offset")
             .withNoises(FNLNoiseProvider.create("surface_offset_0"), FNLNoiseProvider.create("surface_offset_1"), WhiteNoiseProvider.create("surface_offset_2"))
-            .build(InterpolatingFieldResolution.COARSE_X_FINE_Y,
+            .build(InterpolatingFieldResolution.COARSE_XZ_FINE_Y,
                     ctx -> {
                         float noise = 0, total = 0;
 
@@ -76,6 +76,21 @@ public class UtilitySynthesizers {
                         return (sample[4] - sample[3]) * (float) freq;
                     }
             );
+    public static final Synthesizer VORONOI_EDGE_DISTANCE_96 = Synthesizer.builder("voronoi_edge_distance_96")
+            .withNoises(VoronoiNoiseProvider.create("crackle_96", 1.0F, 2), FNLNoiseProvider.create("crackle_96", 1, 2))
+            .build(InterpolatingFieldResolution.COARSE_2D,
+                    ctx -> {
+                        double freq = 96.0;
+                        double x = ctx.x() / freq, z = ctx.z() / freq;
+                        double offset = ctx.noise(1).sample(x, z) * 0.2;
+                        float[] sample = ctx.noise(0).sampleSet(x + offset, z + offset);
+                        return (sample[4] - sample[3]) * (float) freq;
+                    }
+            );
+
+    public static final Synthesizer ROUGH_NOISE_192_2D = Synthesizer.builder("rough_noise_192_2d")
+            .withNoises(FNLNoiseProvider.create("rough_noise_192_2d", 1.0F / 192.0F, 3))
+            .build(InterpolatingFieldResolution.COARSE_2D, ctx -> ctx.noise(0).sample(ctx.x(), ctx.z()));
 
     public static final Synthesizer[] BASIC_NOISE_2D = basicNoiseArray(3.0F, 8, true);
     public static final Synthesizer[] BASIC_NOISE_3D = basicNoiseArray(3.0F, 8, false);

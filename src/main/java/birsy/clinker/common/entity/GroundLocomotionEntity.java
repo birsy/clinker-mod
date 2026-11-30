@@ -6,6 +6,9 @@ import birsy.clinker.common.entity.ai.GroundMoveControl;
 import birsy.clinker.common.entity.ai.GroundNavigationControl;
 import birsy.clinker.common.entity.module.ModularPathfindingMob;
 import birsy.clinker.common.networking.packet.ClientboundMobLocomotionSyncPacket;
+import birsy.clinker.common.networking.packet.debug.ClientboundBrainDebugPacket;
+import birsy.clinker.common.networking.packet.debug.ClientboundPathfindingDebugPacket;
+import birsy.clinker.core.Clinker;
 import net.minecraft.SharedConstants;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
@@ -24,6 +27,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.level.pathfinder.Target;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -31,9 +35,12 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.tslat.smartbrainlib.api.core.navigation.SmoothGroundNavigation;
 import net.tslat.smartbrainlib.util.EntityRetrievalUtil;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
+
+import java.util.Set;
 
 public class GroundLocomotionEntity<E extends GroundLocomotionEntity<E>> extends ModularPathfindingMob<E> {
     protected static final EntityDataAccessor<Float> DATA_SYNCED_BODY_ROTATION =
@@ -62,7 +69,7 @@ public class GroundLocomotionEntity<E extends GroundLocomotionEntity<E>> extends
     }
 
     @Override protected PathNavigation createNavigation(Level pLevel) {
-        return new GroundNavigationControl(this, pLevel, 0.5F);
+        return new GroundNavigationControl(this, pLevel);
     }
 
     @Override public GroundMoveControl getMoveControl() {
@@ -79,7 +86,7 @@ public class GroundLocomotionEntity<E extends GroundLocomotionEntity<E>> extends
 
     @Override public GroundLookAngleControl getLookControl() { return (GroundLookAngleControl) super.getLookControl(); }
     protected GroundLookAngleControl createLookControl() {
-        return new GroundLookAngleControl(this, 80, 60, 0.5F);
+        return new GroundLookAngleControl(this, 80, 60, 0.1F);
     }
 
     @Override
@@ -130,11 +137,26 @@ public class GroundLocomotionEntity<E extends GroundLocomotionEntity<E>> extends
             this.setXxa(0);
             this.setZza(0);
         }
-        if (this.onGround()) {
-            double lateralDistanceMoved = Mth.length(this.getDeltaMovement().x, this.getDeltaMovement().z);
-            this.cumulativeLocomotionAmount += (float) lateralDistanceMoved;
-        }
+        double lateralDistanceMoved = Mth.length(this.getDeltaMovement().x, this.getDeltaMovement().z);
+        if (!this.onGround()) lateralDistanceMoved *= Mth.length(locomotionVector.x, locomotionVector.z);
+        this.cumulativeLocomotionAmount += (float) lateralDistanceMoved;
+
         PacketDistributor.sendToPlayersTrackingEntity(this, new ClientboundMobLocomotionSyncPacket(this.getId(), this.locomotionVector, this.cumulativeLocomotionAmount));
+
+//        Path path = this.getNavigation().getPath();
+//        if (path != null) {
+//            Path.DebugData debugData = path.debugData();
+//            if (debugData == null)
+//                path.setDebug(new Node[0], new Node[0], Set.of(new Target(path.getEndNode())));
+//            debugData = path.debugData();
+//            Clinker.LOGGER.info(debugData);
+//            if (debugData != null && !debugData.targetNodes().isEmpty())
+//                PacketDistributor.sendToPlayersTrackingEntity(this, new ClientboundPathfindingDebugPacket(this, path));
+//        }
+        PacketDistributor.sendToPlayersTrackingEntity(
+                this,
+                new ClientboundBrainDebugPacket(this)
+        );
     }
 
     protected float getDefaultBodyYaw() {
@@ -195,7 +217,7 @@ public class GroundLocomotionEntity<E extends GroundLocomotionEntity<E>> extends
 
         // approach player
         if (target.getMainHandItem().is(Items.CARROT_ON_A_STICK)) {
-            this.moveTowardsPosition(target.getX(), this.getY(), target.getZ(), maxSpeed, this.getBbWidth() * 1.8F);
+            this.moveTowardsPosition(target.getX(), target.getY(), target.getZ(), maxSpeed, this.getBbWidth() * 1.8F);
             this.getLookControl().setLookAt(target);
             return;
         }
@@ -234,19 +256,20 @@ public class GroundLocomotionEntity<E extends GroundLocomotionEntity<E>> extends
     private void moveTowardsPosition(double x, double y, double z, double maxSpeed, double completionRadius) {
         this.lookAt(EntityAnchorArgument.Anchor.EYES, new Vec3(x, y, z));
         this.lookControl.setLookAt(x, y, z);
-        if (this.position().distanceToSqr(x, y, z) > completionRadius*completionRadius) {
+        double trueCompletionRadius = this.getBbWidth() * 0.5 + completionRadius;
+        if (this.position().distanceToSqr(x, y, z) > trueCompletionRadius*trueCompletionRadius) {
             // make sure we're not already on the way.
             Path currentPath = this.getNavigation().getPath();
             if (currentPath != null) {
                 Node target = currentPath.getEndNode();
                 if (target != null) {
                     double dist = Mth.length(target.x - x, target.y - y, target.z - z);
-                    if (dist < 3) return;
+                    if (dist < 2) return;
                 }
             }
             if (this.getNavigation().isStuck()) return;
 
-            Path path = this.getNavigation().createPath(new BlockPos((int) x, (int) y, (int) z), 0);
+            Path path = this.getNavigation().createPath(Set.of(BlockPos.containing(x, y, z)), 0, false, 0, 100F);
             if (path != null) this.getNavigation().moveTo(path, maxSpeed);
         }
     }

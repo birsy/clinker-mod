@@ -41,6 +41,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -77,9 +78,14 @@ public class GnomadMogulEntity extends BaseGnomadEntity<GnomadMogulEntity> imple
     private boolean canStartFloating = true;
     private int ticksFloating = 0;
 
+    // render stuff... do not touch!!
+    public double visualY, visualFallVel;
+    public float visualTime = Float.NaN;
+
     public GnomadMogulEntity(EntityType<? extends GnomadMogulEntity> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
         this.attackHandler = new MogulAttackHandler(this);
+        this.setPathfindingMalus(PathType.LEAVES, 0.0F);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -153,6 +159,7 @@ public class GnomadMogulEntity extends BaseGnomadEntity<GnomadMogulEntity> imple
         super.customServerAiStep();
         recruitNearbyGnomads();
         updateFloating();
+        //attackHandler.tick();
     }
 
     void recruitNearbyGnomads() {

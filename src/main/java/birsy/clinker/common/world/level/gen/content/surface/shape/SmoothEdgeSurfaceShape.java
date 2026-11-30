@@ -1,6 +1,5 @@
 package birsy.clinker.common.world.level.gen.content.surface.shape;
 
-import birsy.clinker.common.world.level.gen.content.synthesizers.UtilitySynthesizers;
 import birsy.clinker.common.world.level.gen.system.sampling.field.InterpolatingFieldResolution;
 import birsy.clinker.common.world.level.gen.system.sampling.synthesizer.Synthesizer;
 import birsy.clinker.common.world.level.gen.system.surface.shape.SurfaceShape;
@@ -39,7 +38,7 @@ public abstract class SmoothEdgeSurfaceShape extends SurfaceShape {
     protected Synthesizer create(Synthesizer biomeSdfSynthesizer, boolean surfaceContainedInChunk) {
         return Synthesizer.builder("smooth_edge_combiner")
                 .withDependencies(biomeSdfSynthesizer, createSurfaceSynthesizer(biomeSdfSynthesizer, createHeightmapSynthesizer(biomeSdfSynthesizer), surfaceContainedInChunk))
-                .build(InterpolatingFieldResolution.COARSE_X_FINE_Y,
+                .build(InterpolatingFieldResolution.COARSE_XZ_FINE_Y,
                     ctx -> {
                         return Math.max(
                                 ctx.dependentValue(0) - 32,
