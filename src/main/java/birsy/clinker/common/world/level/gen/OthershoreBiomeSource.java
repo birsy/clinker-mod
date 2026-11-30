@@ -1,6 +1,5 @@
 package birsy.clinker.common.world.level.gen;
 
-import birsy.clinker.common.world.level.gen.content.biome.placement.MutateOperation;
 import birsy.clinker.common.world.level.gen.content.biome.placement.BiomeLayerOperations;
 import birsy.clinker.common.world.level.gen.content.biome.placement.ReplaceOperation;
 import birsy.clinker.common.world.level.gen.system.biome.BiomeGenerationInfo;
@@ -10,7 +9,6 @@ import birsy.clinker.common.world.level.gen.system.biome.placement.resolver.Laye
 import birsy.clinker.common.world.level.gen.system.biome.placement.resolver.ProtoBiome;
 import birsy.clinker.common.world.level.gen.system.sampling.noise.FNLNoiseProvider;
 import birsy.clinker.common.world.level.gen.system.sampling.noise.NoiseProvider;
-import birsy.clinker.core.Clinker;
 import birsy.clinker.core.registry.ClinkerRegistries;
 import birsy.clinker.core.registry.worldgen.ClinkerBiomes;
 import com.google.common.collect.Sets;
@@ -25,13 +23,10 @@ import net.minecraft.world.level.levelgen.PositionalRandomFactory;
 import net.minecraft.world.level.levelgen.RandomState;
 
 import javax.annotation.Nullable;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.function.Supplier;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static birsy.clinker.core.registry.worldgen.ClinkerProtoBiomes.*;

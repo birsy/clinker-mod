@@ -8,6 +8,7 @@ import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.capabi
 import birsy.clinker.common.world.level.gen.system.sampling.synthesizer.DependencyRetriever;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.QuartPos;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelAccessor;
@@ -21,14 +22,15 @@ import java.util.Optional;
 public class UndergroundLakeWorldFeature extends WorldFeature implements ModifiesFluids {
     final int centerX, centerZ;
     final int radius;
-    final int waterLevel;
+    final int waterLevel, fountainLevel;
     final BlockState fluid;
 
-    public UndergroundLakeWorldFeature(int centerX, int centerZ, int radius, int waterLevel, BlockState fluid) {
+    public UndergroundLakeWorldFeature(int centerX, int centerZ, int radius, int waterLevel, int fountainLevel, BlockState fluid) {
         this.centerX = centerX;
         this.centerZ = centerZ;
         this.radius = radius;
         this.waterLevel = waterLevel;
+        this.fountainLevel = fountainLevel;
         this.fluid = fluid;
     }
 
@@ -61,15 +63,33 @@ public class UndergroundLakeWorldFeature extends WorldFeature implements Modifie
             centerZ = randomSource.nextIntBetweenInclusive(minZ, maxZ);
         }
 
-        Holder<Biome> biome = worldContext.biomeSource().getSurfaceBiome(centerX, centerZ);
+        Holder<Biome> biome = worldContext.biomeSource().getSurfaceBiome(QuartPos.fromBlock(centerX), QuartPos.fromBlock(centerZ));
         BiomeGenerationInfo generationInfo = BiomeGenerationInfo.fromBiome(biome);
         int biomeHeight = generationInfo.shaper().baseHeight - 20;
+        int biomeSeaLevel = generationInfo.seaLevel();
 
         int radius = randomSource.nextInt(10, 30) + randomSource.nextInt(10, 30);
-        int waterLevel = randomSource.nextInt(4, biomeHeight);
+        int waterLevel = randomSource.nextInt(4, Math.max(5, biomeHeight));
         // todo: replace with weighted list
         BlockState fluid = randomSource.nextInt(3) != 0 ? Blocks.WATER.defaultBlockState() : Blocks.LAVA.defaultBlockState();
-        return Optional.of(new UndergroundLakeWorldFeature(centerX, centerZ, radius, waterLevel, fluid));
+
+        // if we're close to the surface and the sea level is close to the base height, then this is a "fountain"
+        // fountains are wedding-cake shaped "lakes" that connect surface lakes to underground lakes.
+        // like so:
+        //
+        // ------------ sea level ------------
+        //           water
+        // #########       ###################
+        //         #       #
+        //         #       #     caves
+        //   #-----#       #-----#
+        //   #                   #
+        //    ##               ##
+        //      ###############
+        boolean fountain = biomeSeaLevel > waterLevel &&
+                Math.abs(biomeSeaLevel - biomeHeight) < 12 &&
+                generationInfo.seaBlock().get() == fluid;
+        return Optional.of(new UndergroundLakeWorldFeature(centerX, centerZ, radius, waterLevel, fountain ? biomeSeaLevel : waterLevel, fluid));
     }
 
     @Override
@@ -77,22 +97,25 @@ public class UndergroundLakeWorldFeature extends WorldFeature implements Modifie
                                        FluidLevel currentFluidLevel,
                                        WorldFeatureContext context,
                                        DependencyRetriever seaFloorHeightRetriever) {
-        if (currentFluidLevel.height() > this.waterLevel)
+        double horizontalDistance = Mth.length(x - centerX, z - centerZ);
+        if (horizontalDistance - radius > 0)
             return currentFluidLevel;
-        if (y > this.waterLevel + 15 || y < this.waterLevel - 25)
+
+        boolean fountainColumn = horizontalDistance - (radius * 0.4) < 0;
+        int level = fountainColumn ? this.fountainLevel : this.waterLevel;
+
+        if (currentFluidLevel.height() > level)
+            return currentFluidLevel;
+        if (y > level + 15 || y < Math.min(this.waterLevel, this.fountainLevel) - 25)
             return currentFluidLevel;
 
         double surfaceY = seaFloorHeightRetriever.retrieve((int) x, 0, (int) z);
-        if (y > surfaceY - 20)
-            return currentFluidLevel;
-
-        double horizontalDistance = Mth.length(x - centerX, z - centerZ);
-        if (horizontalDistance - radius > 0)
+        if ((!fountainColumn && y > surfaceY - 20) || (fountainColumn && y > surfaceY))
             return currentFluidLevel;
 
         double lowerBound = Mth.clampedMap(horizontalDistance, 0, radius, this.waterLevel - 20, this.waterLevel - 5);
         if (y < lowerBound - 4) return currentFluidLevel;
 
-        return new FluidLevel(this.waterLevel, this.fluid);
+        return new FluidLevel(level, this.fluid);
     }
 }

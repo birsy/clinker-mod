@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.level.WorldGenLevel;
@@ -40,7 +41,6 @@ public class FluidCrackFeature extends Feature<FluidCrackFeature.Configuration> 
         boolean success = false;
         int xOffset = 0, zOffset = 0;
         int distanceTraversedThroughTerrain = 0;
-        int firstSolidIndex = -1;
         BlockPos.MutableBlockPos cursor = origin.mutable();
         List<BlockPos> positions = new ArrayList<>(24);
         SEARCH:
@@ -56,12 +56,13 @@ public class FluidCrackFeature extends Feature<FluidCrackFeature.Configuration> 
             } else {
                 cursor.move(Direction.DOWN);
             }
-            positions.add(cursor.immutable());
 
             BlockState state = level.getBlockState(cursor);
+            if (state.is(BlockTags.FEATURES_CANNOT_REPLACE))
+                return false;
             if (state.isSolid()) {
+                positions.add(cursor.immutable());
                 distanceTraversedThroughTerrain++;
-                if (firstSolidIndex == -1) firstSolidIndex = positions.size() - 1;
             }
             if (state.isAir()) {
                 success = true;
@@ -83,12 +84,12 @@ public class FluidCrackFeature extends Feature<FluidCrackFeature.Configuration> 
         if (distanceTraversedThroughTerrain < minSearchDist) return false;
 
         // place all the blocks
-        for (int i = firstSolidIndex; i < positions.size(); i++) {
+        for (int i = 0; i < positions.size(); i++) {
             BlockPos position = positions.get(i);
             level.setBlock(position, Blocks.AIR.defaultBlockState(), 2);
         }
-        level.setBlock(positions.get(firstSolidIndex), fluid, 2);
-        level.scheduleTick(positions.get(firstSolidIndex), fluid.getFluidState().getType(), 0);
+        level.setBlock(positions.getFirst(), fluid, 2);
+        level.scheduleTick(positions.getFirst(), fluid.getFluidState().getType(), 0);
 
         // if the block above us is air, don't place
         if (!level.getBlockState(origin.above()).isSolid())

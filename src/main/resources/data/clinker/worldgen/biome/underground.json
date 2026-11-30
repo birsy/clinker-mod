@@ -21,7 +21,7 @@
     },
     "particle": {
       "options": {
-        "type": "minecraft:white_ash"
+        "type": "minecraft:ash"
       },
       "probability": 0.01
     },

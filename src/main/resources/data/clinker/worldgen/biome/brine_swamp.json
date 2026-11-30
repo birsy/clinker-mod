@@ -47,7 +47,9 @@
     [
       "clinker:surface_blob_peat_moss"
     ],
-    [],
+    [
+      "clinker:crack_water_surface"
+    ],
     [
       "clinker:sheet_moss_surface",
       "clinker:saltmoss_bloom",

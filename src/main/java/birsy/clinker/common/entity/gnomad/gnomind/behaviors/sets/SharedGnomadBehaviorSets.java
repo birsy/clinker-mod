@@ -9,7 +9,9 @@ import birsy.clinker.core.registry.entity.ClinkerMemoryModules;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.behavior.BlockPosTracker;
 import net.minecraft.world.entity.ai.behavior.EntityTracker;
+import net.minecraft.world.entity.ai.behavior.PositionTracker;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.player.Player;
 import net.tslat.smartbrainlib.api.SmartBrainOwner;
@@ -68,8 +70,15 @@ public class SharedGnomadBehaviorSets {
                 new CustomDelayedBehaviour<E>(20)
                         .whenActivating(entity -> {
                             Player nearestPlayer = EntityRetrievalUtil.getNearestPlayer(entity, 20.0F);
-                            if (nearestPlayer == null) return;
-                            BrainUtils.setMemory(entity, ClinkerMemoryModules.THROW_TARGET.get(), new EntityTracker(nearestPlayer, true));
+                            PositionTracker target = null;
+                            if (nearestPlayer == null) {
+                                float angle = entity.getRandom().nextFloat() * Mth.TWO_PI;
+                                target = new BlockPosTracker(entity.blockPosition().offset((int) (Mth.sin(angle) * 20), 0, (int) (Mth.cos(angle) * 20)));
+                            } else {
+                                target = new EntityTracker(nearestPlayer, true);
+                            }
+                            BrainUtils.setMemory(entity, ClinkerMemoryModules.THROW_TARGET.get(), target);
+                            BrainUtils.setForgettableMemory(entity, MemoryModuleType.LOOK_TARGET, target, 20);
                         }).startCondition(entity -> entity.tossModule().isHoldingEntity()),
                 new GrabEntityForThrowing<E>()
                         .startCondition(entity -> BrainUtils.getMemory(entity, ClinkerMemoryModules.GRAB_TARGET.get()) == BrainUtils.getMemory(entity, ClinkerMemoryModules.NEAREST_LIVE_ORDNANCE.get())),

@@ -43,8 +43,7 @@ public class GroundNavigationControl extends MultiFluidSmoothGroundNavigation {
             if (closeEnoughOnX && closeEnoughOnZ && closeEnoughOnY) targetNodeIndex++;
         }
 
-        // dont move backwards...
-        currentPath.setNextNodeIndex(Math.max(targetNodeIndex, currentPath.getNextNodeIndex()));
+        currentPath.setNextNodeIndex(targetNodeIndex);
         this.doStuckDetection(mobPosition);
     }
 
