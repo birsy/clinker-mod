@@ -41,8 +41,8 @@ public class OthershoreBiomeSource extends BiomeSource {
     // placeholder, todo: underground biome source!
     // somehow adapt it to 3d...
     private final Holder<Biome> voidBiome, underground, aquifer;
-    final BiomeList biomeList;
     private LayeredBiomeResolver surfaceBiomeResolver;
+    public final BiomeList biomeList;
 
     public OthershoreBiomeSource(HolderGetter<Biome> biomeGetter) {
         super();
@@ -62,9 +62,7 @@ public class OthershoreBiomeSource extends BiomeSource {
         this.surfaceBiomeResolver = createSurfaceBiomeResolver(randomState::getOrCreateRandomFactory);
     }
 
-    public void initFromChunkGenerator(OthershoreChunkGenerator chunkGenerator) {
-
-    }
+    public void initFromChunkGenerator(OthershoreChunkGenerator chunkGenerator) {}
 
     public static LayeredBiomeResolver createSurfaceBiomeResolver(Function<ResourceLocation, PositionalRandomFactory> randomState) {
         float scale = 1.5F;

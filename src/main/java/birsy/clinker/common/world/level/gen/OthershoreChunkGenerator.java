@@ -1,7 +1,6 @@
 package birsy.clinker.common.world.level.gen;
 
 import birsy.clinker.common.world.level.gen.content.synthesizers.OthershoreCaveSynthesizers;
-import birsy.clinker.common.world.level.gen.content.synthesizers.UtilitySynthesizers;
 import birsy.clinker.common.world.level.gen.system.biome.BiomeGenerationInfo;
 import birsy.clinker.common.world.level.gen.system.biome.placement.BiomeCache2d;
 import birsy.clinker.common.world.level.gen.system.biome.placement.BiomeList;
@@ -9,6 +8,7 @@ import birsy.clinker.common.world.level.gen.system.fluid.BFSBorderFluidField;
 import birsy.clinker.common.world.level.gen.system.fluid.FluidField;
 import birsy.clinker.common.world.level.gen.system.fluid.FluidFieldFiller;
 import birsy.clinker.common.world.level.gen.system.fluid.FluidLevel;
+import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureRealizationContext;
 import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.capabilities.*;
 import birsy.clinker.common.world.level.gen.system.sampling.noise.FNLNoiseProvider;
 import birsy.clinker.common.world.level.gen.system.sampling.noise.NoiseSampler;
@@ -18,7 +18,7 @@ import birsy.clinker.common.world.level.gen.system.sampling.synthesizer.Synthesi
 import birsy.clinker.common.world.level.gen.system.surface.decoration.SurfaceDecorationSystem;
 import birsy.clinker.common.world.level.gen.system.sampling.field.*;
 import birsy.clinker.common.world.level.gen.system.metachunk.MetaChunkMapHolder;
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureContext;
+import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureGenerationContext;
 import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureSet;
 import birsy.clinker.common.world.level.gen.system.surface.shape.SurfaceShapeSystem;
 import birsy.clinker.core.Clinker;
@@ -133,12 +133,10 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
             minZ = chunkPos.getMinBlockZ();
 
         SynthesizerCache cache = this.synthesizerCacheForChunk(chunk, randomState, chunkPos);
-        WorldFeatureContext worldFeatureContext = new WorldFeatureContext(
-                this.getBiomeSource(), this.biomeList, cache, chunk, chunkPos, randomState
-        );
-        WorldFeatureSet worldFeatures =
-                ((MetaChunkMapHolder) (Object) randomState).clinker$metaChunkMap()
-                        .getWorldFeatures(minX, minZ, worldFeatureContext);
+        WorldFeatureRealizationContext wfrContext = new WorldFeatureRealizationContext(this.getBiomeSource(), chunk, randomState);
+        WorldFeatureGenerationContext wfgContext = new WorldFeatureGenerationContext(wfrContext, chunkPos, cache);
+        WorldFeatureSet worldFeatures = ((MetaChunkMapHolder) (Object) randomState).clinker$metaChunkMap()
+                .getWorldFeatures(minX, minZ, wfrContext);
 
         List<ModifiesBiome> biomeModifyingWorldFeatures = worldFeatures.byCapability(ClinkerWorldFeatureCapabilities.MODIFIES_BIOME.get());
 
@@ -147,7 +145,7 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
         int sectionQuartSize = QuartPos.fromSection(1);
         for (int section = chunk.getMinSection(); section < chunk.getMaxSection(); section++) {
             LevelChunkSection levelchunksection = chunk.getSection(chunk.getSectionIndexFromSectionY(section));
-            PalettedContainer<Holder<Biome>> palettedcontainer = levelchunksection.getBiomes().recreate();
+            PalettedContainer<Holder<Biome>> palettedcontainer = (PalettedContainer<Holder<Biome>>) levelchunksection.getBiomes();
 
             for (int qX = 0; qX < sectionQuartSize; qX++) {
                 int globalBlockX = QuartPos.toBlock(qX) + minX;
@@ -160,17 +158,18 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
                         int globalQuartZ = QuartPos.fromBlock(globalBlockZ);
 
                         Holder<Biome> biome = othershoreBiomeSource.getNoiseBiome(
-                                globalQuartX, globalQuartY, globalQuartZ,
-                                surfaceBiomes
+                                globalQuartX, globalQuartY, globalQuartZ, surfaceBiomes
                         );
-                        for (ModifiesBiome worldFeature : biomeModifyingWorldFeatures)
-                            worldFeature.modifyBiome(globalBlockX, globalBlockY, globalBlockZ, minX, minY, minZ, biome);
+
                         palettedcontainer.getAndSetUnchecked(qX, qY, qZ, biome);
                     }
                 }
             }
             levelchunksection.biomes = palettedcontainer;
         }
+
+        for (ModifiesBiome worldFeature : biomeModifyingWorldFeatures)
+            worldFeature.modifyBiomes(chunk, surfaceBiomes, wfgContext);
 
         return chunk;
     }
@@ -199,11 +198,11 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
             minY = level.getMinBuildHeight(),
             minZ = chunkPos.getMinBlockZ();
 
-        SynthesizerCache synthesizerCache = synthesizerCacheForChunk(level, randomState, chunkPos);
-        WorldFeatureContext worldFeatureContext = new WorldFeatureContext(this.getBiomeSource(), this.biomeList, synthesizerCache, level, chunkPos, randomState);
-        WorldFeatureSet worldFeatures =
-                ((MetaChunkMapHolder) (Object) randomState).clinker$metaChunkMap()
-                        .getWorldFeatures(minX, minZ, worldFeatureContext);
+        SynthesizerCache cache = synthesizerCacheForChunk(level, randomState, chunkPos);
+        WorldFeatureRealizationContext wfrContext = new WorldFeatureRealizationContext(this.getBiomeSource(), level, randomState);
+        WorldFeatureGenerationContext wfgContext = new WorldFeatureGenerationContext(wfrContext, chunkPos, cache);
+        WorldFeatureSet worldFeatures = ((MetaChunkMapHolder) (Object) randomState).clinker$metaChunkMap()
+                .getWorldFeatures(minX, minZ, wfrContext);
 
         int fluidCellWidth = 4, fluidCellHeight = 8;
 
@@ -215,7 +214,7 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
                 QuartPos.fromBlock(minX + 16) + biomeMapPadding,
                 QuartPos.fromBlock(minZ + 16) + biomeMapPadding
         );
-        Synthesizer surfaceSynth = surfaceShapeSystem.createMasterSurfaceSynthesizer(chunkPos, biomeMap, worldFeatures, worldFeatureContext);
+        Synthesizer surfaceSynth = surfaceShapeSystem.createMasterSurfaceSynthesizer(chunkPos, biomeMap, worldFeatures, wfgContext);
 
         int seaFloorScanSize = Math.max(fluidCellWidth, surfaceSynth.resolution.yScale());
         int[] neighborhoodOffset = {0,0,  0,-1,  0,1,  -1,0,  1,0};
@@ -257,7 +256,7 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
                         }
                 );
         DependencyRetriever seaFloorHeightRetriever = new DependencyRetriever.Field(minX, minY, minZ,
-                synthesizerCache.sampleThisChunk(seaFloorHeight, fluidCellWidth * 2)
+                cache.sampleThisChunk(seaFloorHeight, fluidCellWidth * 2)
         );
 
         // fluid field
@@ -273,10 +272,7 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
             return FluidLevel.EMPTY;
         };
         FluidField fluidField = new BFSBorderFluidField(randomState, level, chunkPos, filler, fluidCellWidth, fluidCellHeight, 1);
-        fluidField.fill(null,
-                seaFloorHeightRetriever, worldFeatures.byCapability(ModifiesFluids.class),
-                worldFeatureContext
-        );
+        fluidField.fill(null, seaFloorHeightRetriever, worldFeatures.byCapability(ModifiesFluids.class), wfgContext);
 
         int medianSurfaceY = (surfaceSynth.minY + surfaceSynth.maxY) / 2;
         Synthesizer caveEntranceMaskSynth = Synthesizer.builder("cave_entrances")
@@ -295,7 +291,7 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
                 .withDefaultValue(-100F)
                 .withPasses(
                         worldFeatures.byCapability(ModifiesCaveSynthesizer.class).stream()
-                                .map(modifier -> modifier.caveSynthesizerPass(Integer.MIN_VALUE, surfaceSynth.maxY, worldFeatureContext))
+                                .map(modifier -> modifier.caveSynthesizerPass(Integer.MIN_VALUE, surfaceSynth.maxY, wfgContext))
                                 .toArray(Synthesizer.PassBuilder[]::new)
                 ).build(InterpolatingFieldResolution.COARSE_XZ_FINE_Y,
                         (ctx) -> MathUtils.smoothMin(ctx.dependentValue(0), ctx.dependentValue(1), 4.0F)
@@ -308,13 +304,13 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
                 .withDefaultValue(-100F, 100F, medianSurfaceY)
                 .withPasses(
                         worldFeatures.byCapability(ModifiesFinalSynthesizer.class).stream()
-                                .map(modifier -> modifier.finalSynthesizerPass(Integer.MIN_VALUE, surfaceSynth.maxY + 4, worldFeatureContext))
+                                .map(modifier -> modifier.finalSynthesizerPass(Integer.MIN_VALUE, surfaceSynth.maxY + 4, wfgContext))
                                 .toArray(Synthesizer.PassBuilder[]::new)
                 ).build(InterpolatingFieldResolution.FINE,
                         (ctx) -> MathUtils.smoothMax(ctx.dependentValue(0), ctx.dependentValue(1), 4.0F)
                 );
 
-        InterpolatingField finalDensityField = synthesizerCache.sampleThisChunk(finalSynth, 0);
+        InterpolatingField finalDensityField = cache.sampleThisChunk(finalSynth, 0);
 
         return new NoiseFields(finalDensityField, fluidField);
     }
@@ -407,15 +403,16 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
             minZ = chunkPos.getMinBlockZ();
 
         SynthesizerCache cache = this.synthesizerCacheForChunk(chunk, randomState, chunkPos);
-        WorldFeatureContext worldFeatureContext = new WorldFeatureContext(this.getBiomeSource(), this.biomeList, cache, chunk, chunkPos, randomState);
+        WorldFeatureRealizationContext wfrContext = new WorldFeatureRealizationContext(this.getBiomeSource(), level, randomState);
+        WorldFeatureGenerationContext wfgContext = new WorldFeatureGenerationContext(wfrContext, chunkPos, cache);
         WorldFeatureSet worldFeatures = ((MetaChunkMapHolder) (Object) randomState).clinker$metaChunkMap()
-                .getWorldFeatures(minX, minZ, worldFeatureContext);
+                .getWorldFeatures(minX, minZ, wfrContext);
         surfaceDecorationSystem.decorate(level, chunk, randomState);
 
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(minX, minY, minZ);
 
         for (ModifiesSurfaceDecoration modifiesSurfaceDecoration : worldFeatures.byCapability(ClinkerWorldFeatureCapabilities.MODIFIES_SURFACE_DECORATION.get())) {
-            modifiesSurfaceDecoration.modifySurfaceDecoration(level, worldFeatureContext);
+            modifiesSurfaceDecoration.modifySurfaceDecoration(level, wfgContext);
         }
 
         PositionalRandomFactory randomFactory = randomState.getOrCreateRandomFactory(BEDROCK_RANDOM);

@@ -43,6 +43,7 @@ public class ClinkerTags {
 
     public static class Biomes {
         public static final TagKey<Biome> HAS_TOWN_RUINS = TagKey.create(Registries.BIOME, Clinker.resource("has_structure/town_ruins"));
+        public static final TagKey<Biome> OTHERSHORE_CAVE_BIOME_REPLACEABLE = TagKey.create(Registries.BIOME, Clinker.resource("othershore_cave_biome_replaceable"));
     }
 
     public static final class DamageTypes {

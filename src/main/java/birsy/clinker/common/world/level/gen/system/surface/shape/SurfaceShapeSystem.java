@@ -2,7 +2,7 @@ package birsy.clinker.common.world.level.gen.system.surface.shape;
 
 import birsy.clinker.common.world.level.gen.system.biome.BiomeGenerationInfo;
 import birsy.clinker.common.world.level.gen.system.biome.placement.BiomeCache2d;
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureContext;
+import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureGenerationContext;
 import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureSet;
 import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.capabilities.ModifiesSurfaceSynthesizer;
 import birsy.clinker.common.world.level.gen.system.sampling.field.InterpolatingFieldResolution;
@@ -50,7 +50,7 @@ public class SurfaceShapeSystem {
 
     private record BoundaryInfo(int closestQX, int closestQZ, boolean insideBiome) {}
 
-    public Synthesizer createMasterSurfaceSynthesizer(ChunkPos chunkPos, BiomeCache2d surfaceBiomes, WorldFeatureSet worldFeatures, WorldFeatureContext worldFeatureContext) {
+    public Synthesizer createMasterSurfaceSynthesizer(ChunkPos chunkPos, BiomeCache2d surfaceBiomes, WorldFeatureSet worldFeatures, WorldFeatureGenerationContext worldFeatureContext) {
         BiomeCache2d biomesSurfacesInChunk = surfaceBiomes.subsection(
                 QuartPos.fromBlock(chunkPos.getMinBlockX()) - 4, QuartPos.fromBlock(chunkPos.getMinBlockZ()) - 4,
                 QuartPos.fromBlock(chunkPos.getMaxBlockX()) + 4, QuartPos.fromBlock(chunkPos.getMaxBlockZ()) + 4

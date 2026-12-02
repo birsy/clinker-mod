@@ -1,8 +1,7 @@
 package birsy.clinker.common.world.level.gen.system.fluid;
 
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureContext;
+import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureGenerationContext;
 import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.capabilities.ModifiesFluids;
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.capabilities.ModifiesWaterfallSynthesizer;
 import birsy.clinker.common.world.level.gen.system.sampling.field.InterpolatingField;
 import birsy.clinker.common.world.level.gen.system.sampling.synthesizer.DependencyRetriever;
 import net.minecraft.world.level.block.Blocks;
@@ -16,7 +15,7 @@ public interface FluidField {
     void fill(InterpolatingField waterfallPresence,
               DependencyRetriever seaFloorHeightRetriever,
               List<ModifiesFluids> fluidModifyingWorldFeatures,
-              WorldFeatureContext worldFeatureContext);
+              WorldFeatureGenerationContext worldFeatureContext);
     double getBorderDistance(int localX, int localY, int localZ);
     BlockState getFluidState(int x, int y, int z);
 }

@@ -1,6 +1,6 @@
 package birsy.clinker.common.world.level.gen.system.fluid;
 
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureContext;
+import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureGenerationContext;
 import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.capabilities.ModifiesFluids;
 import birsy.clinker.common.world.level.gen.system.sampling.field.InterpolatingField;
 import birsy.clinker.common.world.level.gen.system.sampling.field.InterpolatingFieldSampler;
@@ -66,7 +66,7 @@ public class BFSBorderFluidField extends CellularFluidField {
     @Override
     public void fill(@Nullable InterpolatingField waterfallPresence,
                      DependencyRetriever seaFloorHeightRetriever, List<ModifiesFluids> fluidModifyingWorldFeatures,
-                     WorldFeatureContext worldFeatureContext) {
+                     WorldFeatureGenerationContext worldFeatureContext) {
         super.fill(waterfallPresence, seaFloorHeightRetriever, fluidModifyingWorldFeatures, worldFeatureContext);
         this.initializeFluidBordersByCell();
         this.addWaterfalls(waterfallPresence);

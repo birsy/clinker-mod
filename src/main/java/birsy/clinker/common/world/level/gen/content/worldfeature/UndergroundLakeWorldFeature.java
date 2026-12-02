@@ -2,8 +2,8 @@ package birsy.clinker.common.world.level.gen.content.worldfeature;
 
 import birsy.clinker.common.world.level.gen.system.biome.BiomeGenerationInfo;
 import birsy.clinker.common.world.level.gen.system.fluid.FluidLevel;
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeature;
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureContext;
+import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureGenerationContext;
+import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureRealizationContext;
 import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.capabilities.ModifiesFluids;
 import birsy.clinker.common.world.level.gen.system.sampling.synthesizer.DependencyRetriever;
 import net.minecraft.core.BlockPos;
@@ -11,7 +11,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -19,41 +18,18 @@ import net.minecraft.world.level.block.state.BlockState;
 import javax.annotation.Nullable;
 import java.util.Optional;
 
-public class UndergroundLakeWorldFeature extends WorldFeature implements ModifiesFluids {
-    final int centerX, centerZ;
-    final int radius;
+public class UndergroundLakeWorldFeature extends CylindricalBoundsWorldFeature implements ModifiesFluids {
     final int waterLevel, fountainLevel;
     final BlockState fluid;
 
     public UndergroundLakeWorldFeature(int centerX, int centerZ, int radius, int waterLevel, int fountainLevel, BlockState fluid) {
-        this.centerX = centerX;
-        this.centerZ = centerZ;
-        this.radius = radius;
+        super(centerX, centerZ, radius, 0);
         this.waterLevel = waterLevel;
         this.fountainLevel = fountainLevel;
         this.fluid = fluid;
     }
 
-    @Override
-    public int getCenterX() {
-        return centerX;
-    }
-
-    @Override
-    public int getCenterZ() {
-        return centerZ;
-    }
-
-    @Override
-    public boolean within(int minX, int minZ, int maxX, int maxZ) {
-        int checkRadius = Mth.ceil(this.radius * 1.5) + 32;
-        return centerX > minX - checkRadius &&
-                centerX < maxX + checkRadius &&
-                centerZ > minZ - checkRadius &&
-                centerZ < maxZ + checkRadius;
-    }
-
-    public static Optional<UndergroundLakeWorldFeature> realize(@Nullable BlockPos center, int minX, int minZ, int maxX, int maxZ, int metaChunkDepth, RandomSource randomSource, WorldFeatureContext worldContext) {
+    public static Optional<UndergroundLakeWorldFeature> realize(@Nullable BlockPos center, int minX, int minZ, int maxX, int maxZ, int metaChunkDepth, RandomSource randomSource, WorldFeatureRealizationContext ctx) {
         int centerX, centerZ;
         if (center != null) {
             centerX = center.getX();
@@ -63,7 +39,7 @@ public class UndergroundLakeWorldFeature extends WorldFeature implements Modifie
             centerZ = randomSource.nextIntBetweenInclusive(minZ, maxZ);
         }
 
-        Holder<Biome> biome = worldContext.biomeSource().getSurfaceBiome(QuartPos.fromBlock(centerX), QuartPos.fromBlock(centerZ));
+        Holder<Biome> biome = ctx.biomeSource().getSurfaceBiome(QuartPos.fromBlock(centerX), QuartPos.fromBlock(centerZ));
         BiomeGenerationInfo generationInfo = BiomeGenerationInfo.fromBiome(biome);
         int biomeHeight = generationInfo.shaper().baseHeight - 20;
         int biomeSeaLevel = generationInfo.seaLevel();
@@ -79,13 +55,13 @@ public class UndergroundLakeWorldFeature extends WorldFeature implements Modifie
         //
         // ------------ sea level ------------
         //           water
-        // #########       ###################
-        //         #       #
-        //         #       #     caves
+        // ########\       /##################
+        //         #       #         caves
+        //         #       #        are here
         //   #-----#       #-----#
-        //   #                   #
-        //    ##               ##
-        //      ###############
+        //   #\                 /#
+        //    \#\             /#/
+        //      \#############/
         boolean fountain = biomeSeaLevel > waterLevel &&
                 Math.abs(biomeSeaLevel - biomeHeight) < 12 &&
                 generationInfo.seaBlock().get() == fluid;
@@ -95,7 +71,7 @@ public class UndergroundLakeWorldFeature extends WorldFeature implements Modifie
     @Override
     public FluidLevel modifyFluidLevel(double x, double y, double z,
                                        FluidLevel currentFluidLevel,
-                                       WorldFeatureContext context,
+                                       WorldFeatureGenerationContext context,
                                        DependencyRetriever seaFloorHeightRetriever) {
         double horizontalDistance = Mth.length(x - centerX, z - centerZ);
         if (horizontalDistance - radius > 0)

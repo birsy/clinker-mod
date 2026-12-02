@@ -1,6 +1,6 @@
 package birsy.clinker.common.world.level.gen.system.fluid;
 
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureContext;
+import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureGenerationContext;
 import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.capabilities.ModifiesFluids;
 import birsy.clinker.common.world.level.gen.system.sampling.field.InterpolatingField;
 import birsy.clinker.common.world.level.gen.system.sampling.synthesizer.DependencyRetriever;
@@ -101,13 +101,13 @@ public class CellularFluidField implements FluidField {
     }
 
     @Override
-    public void fill(InterpolatingField waterfallPresence, DependencyRetriever seaFloorHeightRetriever, List<ModifiesFluids> fluidModifyingWorldFeatures, WorldFeatureContext worldFeatureContext) {
+    public void fill(InterpolatingField waterfallPresence, DependencyRetriever seaFloorHeightRetriever, List<ModifiesFluids> fluidModifyingWorldFeatures, WorldFeatureGenerationContext worldFeatureContext) {
         this.initializeCells(seaFloorHeightRetriever, fluidModifyingWorldFeatures, worldFeatureContext);
         this.computeNeighborHomogeneity();
         this.computeFluidStates();
     }
 
-    protected void initializeCells(DependencyRetriever seaFloorHeightRetriever, List<ModifiesFluids> fluidModifyingWorldFeatures, WorldFeatureContext worldFeatureContext) {
+    protected void initializeCells(DependencyRetriever seaFloorHeightRetriever, List<ModifiesFluids> fluidModifyingWorldFeatures, WorldFeatureGenerationContext worldFeatureContext) {
         for (int cY = 0; cY < this.cellCountY; cY++) {
             int globalCellY = cY + this.minCellY - this.paddingCells;
             for (int cZ = 0; cZ < this.cellCountXZ; cZ++) {

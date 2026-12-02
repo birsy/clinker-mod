@@ -49,7 +49,7 @@ public class MetaChunkMap {
         return 16 << depth;
     }
 
-    MetaChunk getMetaChunk(int depth, int blockX, int blockZ, WorldFeatureContext worldContext) {
+    MetaChunk getMetaChunk(int depth, int blockX, int blockZ, WorldFeatureRealizationContext ctx) {
         int size = getMetaChunkSizeForDepth(depth);
         int metaChunkX = Math.floorDiv(blockX, size), metaChunkZ = Math.floorDiv(blockZ, size);
         long key = MetaChunk.asLong(metaChunkX, metaChunkZ);
@@ -69,7 +69,7 @@ public class MetaChunkMap {
                                 depth + 1,
                                 (Math.floorDiv(blockX, parentSize) + xOffset) * parentSize,
                                 (Math.floorDiv(blockZ, parentSize) + zOffset) * parentSize,
-                                worldContext
+                                ctx
                         );
 
                         // propagate features "downward" to "child"
@@ -82,17 +82,17 @@ public class MetaChunkMap {
                     }
                 }
             }
-            generateWorldFeatures(depth, minX, minZ, maxX, maxZ, collector, worldContext);
+            generateWorldFeatures(depth, minX, minZ, maxX, maxZ, collector, ctx);
 
             return new MetaChunk(worldFeaturesInChunk, size, depth, metaChunkX, metaChunkZ);
         });
     }
 
-    void generateWorldFeatures(int depth, int minX, int minZ, int maxX, int maxZ, Consumer<WorldFeatureInstance<?>> collector, WorldFeatureContext worldContext) {
+    void generateWorldFeatures(int depth, int minX, int minZ, int maxX, int maxZ, Consumer<WorldFeatureInstance<?>> collector, WorldFeatureRealizationContext ctx) {
         if (depth <= 0) return;
         RandomSource random = metaChunkRandom.at(minX, depth, minZ);
 
-        List<WorldFeatureInstance> spawnSetFeatures = new ArrayList<>(16);
+        List<WorldFeatureInstance<?>> spawnSetFeatures = new ArrayList<>(16);
 
         for (WorldFeatureSpawnSet spawnSet : this.worldFeatureSetsByDepth[depth]) {
             for (WorldFeatureSpawnSet.WorldFeatureSpawn featureSpawn : spawnSet.features()) {
@@ -100,13 +100,13 @@ public class MetaChunkMap {
                 NEXT_FEATURE:
                 for (int i = 0; i < count; i++) {
                     Optional<? extends WorldFeatureType.WorldFeatureInstance<?>> maybeRealizedFeature =
-                            featureSpawn.featureType().realize(minX, minZ, maxX, maxZ, depth, random, worldContext);
+                            featureSpawn.featureType().realize(minX, minZ, maxX, maxZ, depth, random, ctx);
                     if (maybeRealizedFeature.isEmpty()) continue;
 
                     WorldFeatureInstance<?> featureInstance = maybeRealizedFeature.get();
 
                     int x = featureInstance.centerX(), z = featureInstance.centerZ();
-                    for (WorldFeatureInstance otherFeature : spawnSetFeatures) {
+                    for (WorldFeatureInstance<?> otherFeature : spawnSetFeatures) {
                         double distance = Mth.length(x - otherFeature.centerX(), z - otherFeature.centerZ());
                         if (distance < featureInstance.type().separationRadius() + otherFeature.type().separationRadius()) continue NEXT_FEATURE;
                     }
@@ -118,7 +118,7 @@ public class MetaChunkMap {
         }
     }
 
-    public WorldFeatureSet getWorldFeatures(int blockX, int blockZ, WorldFeatureContext context) {
-        return getMetaChunk(0, blockX, blockZ, context).compiledWorldFeatures.get();
+    public WorldFeatureSet getWorldFeatures(int blockX, int blockZ, WorldFeatureRealizationContext ctx) {
+        return getMetaChunk(0, blockX, blockZ, ctx).compiledWorldFeatures.get();
     }
 }
