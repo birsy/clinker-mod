@@ -82,7 +82,7 @@ public class SurfaceShapeSystem {
                 .withPasses(
                         worldFeatures.byCapability(ModifiesSurfaceSynthesizer.class).stream()
                                 .map(modifier -> modifier.surfaceSynthesizerPass(finalMinimumRange, finalMaximumRange, worldFeatureContext))
-                                .toArray(Synthesizer.PassBuilder[]::new)
+                                .toArray(Synthesizer.Pass[]::new)
                 )
                 .build(InterpolatingFieldResolution.COARSE_XZ_FINE_Y,
                         ctx -> {

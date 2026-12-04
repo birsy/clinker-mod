@@ -286,26 +286,32 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
                         });
 
         Synthesizer caveSynth = Synthesizer.builder("caves")
-                .withDependencies(caveEntranceMaskSynth, OthershoreCaveSynthesizers.CAVES)
+                .withDependencies(OthershoreCaveSynthesizers.CAVES)
                 .withRange(Integer.MIN_VALUE, surfaceSynth.maxY)
                 .withDefaultValue(-100F)
                 .withPasses(
                         worldFeatures.byCapability(ModifiesCaveSynthesizer.class).stream()
                                 .map(modifier -> modifier.caveSynthesizerPass(Integer.MIN_VALUE, surfaceSynth.maxY, wfgContext))
-                                .toArray(Synthesizer.PassBuilder[]::new)
-                ).build(InterpolatingFieldResolution.COARSE_XZ_FINE_Y,
+                                .toArray(Synthesizer.Pass[]::new)
+                ).build(InterpolatingFieldResolution.COARSE_XZ_FINE_Y, (ctx) -> ctx.dependentValue(0));
+
+        Synthesizer surfaceAdjustedCaves = Synthesizer.builder("surface_adjusted_caves")
+                .withDependencies(caveEntranceMaskSynth, caveSynth)
+                .withRange(Integer.MIN_VALUE, surfaceSynth.maxY)
+                .withDefaultValue(-100F)
+                .build(InterpolatingFieldResolution.COARSE_XZ_FINE_Y,
                         (ctx) -> MathUtils.smoothMin(ctx.dependentValue(0), ctx.dependentValue(1), 4.0F)
                 );
 
         // and combine that with the cave synthesizer to create the Final Density Synthesizer:tm:
         Synthesizer finalSynth = Synthesizer.builder("final_density")
-                .withDependencies(surfaceSynth, caveSynth)
+                .withDependencies(surfaceSynth, surfaceAdjustedCaves)
                 .withRange(Integer.MIN_VALUE, surfaceSynth.maxY + 4)
                 .withDefaultValue(-100F, 100F, medianSurfaceY)
                 .withPasses(
                         worldFeatures.byCapability(ModifiesFinalSynthesizer.class).stream()
                                 .map(modifier -> modifier.finalSynthesizerPass(Integer.MIN_VALUE, surfaceSynth.maxY + 4, wfgContext))
-                                .toArray(Synthesizer.PassBuilder[]::new)
+                                .toArray(Synthesizer.Pass[]::new)
                 ).build(InterpolatingFieldResolution.FINE,
                         (ctx) -> MathUtils.smoothMax(ctx.dependentValue(0), ctx.dependentValue(1), 4.0F)
                 );

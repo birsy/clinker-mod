@@ -4,6 +4,5 @@ import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldF
 import birsy.clinker.common.world.level.gen.system.sampling.synthesizer.Synthesizer;
 
 public interface ModifiesWaterfallSynthesizer extends WorldFeatureCapability {
-    Synthesizer.PassBuilder waterfallSynthesizerPass(int minY, int maxY, WorldFeatureGenerationContext worldContext);
-
+    Synthesizer.Pass waterfallSynthesizerPass(int minY, int maxY, WorldFeatureGenerationContext worldContext);
 }

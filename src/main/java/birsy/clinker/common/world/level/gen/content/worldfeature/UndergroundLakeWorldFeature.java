@@ -1,6 +1,7 @@
 package birsy.clinker.common.world.level.gen.content.worldfeature;
 
 import birsy.clinker.common.world.level.gen.system.biome.BiomeGenerationInfo;
+import birsy.clinker.common.world.level.gen.system.fluid.CellularFluidField;
 import birsy.clinker.common.world.level.gen.system.fluid.FluidLevel;
 import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureGenerationContext;
 import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureRealizationContext;
@@ -23,7 +24,7 @@ public class UndergroundLakeWorldFeature extends CylindricalBoundsWorldFeature i
     final BlockState fluid;
 
     public UndergroundLakeWorldFeature(int centerX, int centerZ, int radius, int waterLevel, int fountainLevel, BlockState fluid) {
-        super(centerX, centerZ, radius, 0);
+        super(centerX, centerZ, radius, 8);
         this.waterLevel = waterLevel;
         this.fountainLevel = fountainLevel;
         this.fluid = fluid;
@@ -44,7 +45,7 @@ public class UndergroundLakeWorldFeature extends CylindricalBoundsWorldFeature i
         int biomeHeight = generationInfo.shaper().baseHeight - 20;
         int biomeSeaLevel = generationInfo.seaLevel();
 
-        int radius = randomSource.nextInt(10, 30) + randomSource.nextInt(10, 30);
+        int radius = (int) randomSource.triangle(40, 20);
         int waterLevel = randomSource.nextInt(4, Math.max(5, biomeHeight));
         // todo: replace with weighted list
         BlockState fluid = randomSource.nextInt(3) != 0 ? Blocks.WATER.defaultBlockState() : Blocks.LAVA.defaultBlockState();
@@ -69,29 +70,35 @@ public class UndergroundLakeWorldFeature extends CylindricalBoundsWorldFeature i
     }
 
     @Override
-    public FluidLevel modifyFluidLevel(double x, double y, double z,
-                                       FluidLevel currentFluidLevel,
-                                       WorldFeatureGenerationContext context,
-                                       DependencyRetriever seaFloorHeightRetriever) {
-        double horizontalDistance = Mth.length(x - centerX, z - centerZ);
-        if (horizontalDistance - radius > 0)
-            return currentFluidLevel;
+    public void modifyFluidField(CellularFluidField field, WorldFeatureGenerationContext context, DependencyRetriever seaFloorHeightRetriever) {
+        int minY = Math.min(this.waterLevel, this.fountainLevel) - 25 - field.cellHeight,
+            maxY = Math.max(this.waterLevel, this.fountainLevel) + field.cellHeight;
 
-        boolean fountainColumn = horizontalDistance - (radius * 0.4) < 0;
-        int level = fountainColumn ? this.fountainLevel : this.waterLevel;
+        for(CellularFluidField.FluidCell cell : ModifiesFluids.cellsBetweenHeights(field, minY, maxY)) {
+            double x = cell.centerX, y = cell.centerY, z = cell.centerZ;
 
-        if (currentFluidLevel.height() > level)
-            return currentFluidLevel;
-        if (y > level + 15 || y < Math.min(this.waterLevel, this.fountainLevel) - 25)
-            return currentFluidLevel;
+            double horizontalDistance = Mth.length(x - centerX, z - centerZ);
+            if (horizontalDistance - radius > 0)
+                continue;
 
-        double surfaceY = seaFloorHeightRetriever.retrieve((int) x, 0, (int) z);
-        if ((!fountainColumn && y > surfaceY - 20) || (fountainColumn && y > surfaceY))
-            return currentFluidLevel;
+            boolean fountainColumn = horizontalDistance - (radius * 0.4) < 0;
+            int level = fountainColumn ? this.fountainLevel : this.waterLevel;
 
-        double lowerBound = Mth.clampedMap(horizontalDistance, 0, radius, this.waterLevel - 20, this.waterLevel - 5);
-        if (y < lowerBound - 4) return currentFluidLevel;
+            FluidLevel currentFluidLevel = cell.fluidLevel();
+            if (currentFluidLevel.height() > level)
+                continue;
+            if (y > level + 15 || y < this.waterLevel - 25)
+                continue;
 
-        return new FluidLevel(level, this.fluid);
+            double surfaceY = seaFloorHeightRetriever.retrieve((int) x, 0, (int) z);
+            if ((!fountainColumn && y > surfaceY - 20) || (fountainColumn && y > surfaceY))
+                continue;
+
+            double lakeFloor = Mth.clampedMap(horizontalDistance, 0, radius, this.waterLevel - 20, this.waterLevel - 5);
+            if (y < lakeFloor - 4)
+                continue;
+
+            field.setCellFluidLevel(cell, new FluidLevel(level, this.fluid));
+        }
     }
 }

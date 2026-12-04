@@ -4,5 +4,5 @@ import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldF
 import birsy.clinker.common.world.level.gen.system.sampling.synthesizer.Synthesizer;
 
 public interface ModifiesSurfaceSynthesizer extends WorldFeatureCapability {
-    Synthesizer.PassBuilder surfaceSynthesizerPass(int minY, int maxY, WorldFeatureGenerationContext worldContext);
+    Synthesizer.Pass surfaceSynthesizerPass(int minY, int maxY, WorldFeatureGenerationContext worldContext);
 }

@@ -66,7 +66,7 @@ public class Synthesizer {
 
     public static class Builder {
         final String debugName;
-        final List<PassBuilder> passes = new ArrayList<>();
+        final List<Pass> passes = new ArrayList<>();
         final List<Synthesizer> dependencies = new ArrayList<>();
         final List<NoiseProvider> requiredNoises = new ArrayList<>();
         // reasonable default values for a surface biome...
@@ -104,8 +104,8 @@ public class Synthesizer {
             return this;
         }
 
-        public Builder withPasses(PassBuilder... passBuilders) {
-            Collections.addAll(passes, passBuilders);
+        public Builder withPasses(Pass... passes) {
+            Collections.addAll(this.passes, passes);
             return this;
         }
 
@@ -115,20 +115,35 @@ public class Synthesizer {
             ImmutableList.Builder<Synthesizer.Pass> passesBuilder = ImmutableList.builder();
             // first "implicit" pass
             passesBuilder.add(
-                    passBuilder(function)
+                    passBuilder(debugName)
                             .withRange(this.minY, this.maxY)
                             .withNoises(this.requiredNoises.toArray(new NoiseProvider[0]))
                             .withDependencies(this.dependencies.toArray(new Synthesizer[0]))
-                            .build(debugName, resolution)
+                            .build(function)
             );
             // the rest of the passes
-            for (PassBuilder pass : this.passes) passesBuilder.add(pass.build(debugName, resolution));
+            for (Pass pass : this.passes) {
+                passesBuilder.add(pass);
+            }
             ImmutableList<Synthesizer.Pass> resolvedPasses = passesBuilder.build();
 
             // resolve dependencies
             SequencedMap<Synthesizer, Dependency> resolvedDependencies = new LinkedHashMap<>();
             for (Pass pass : resolvedPasses) {
                 for (Dependency direct : pass.dependencies) {
+                    // todo: make this not a requirement?
+                    //       but, this does simplify padding stuff a ton...
+                    //       doing otherwise REALLY REALLY complicates things.
+                    // because resolutions always go from coarse -> fine down the dependency tree,
+                    // padding is ALWAYS guaranteed to be maintained, no matter what. each cell
+                    // will always encapsulate its dependents.
+                    if (direct.synthesizer().resolution.xzScale() < resolution.xzScale())
+                        throw new IllegalArgumentException(
+                                "dependencies must have xz resolution greater than or equal to their dependent! \n" +
+                                        "currently: DEPENDENT " + (debugName != null ? debugName + " " : "") + "= " + resolution.xzScale() + "\n" +
+                                        "           DEPENDENCY " + (direct.synthesizer().debugName != null ? direct.synthesizer().debugName + " " : "") + "= " + direct.synthesizer().resolution.xzScale()
+                        );
+
                     for (Dependency resolved : direct.synthesizer.resolvedDependencies) {
                         merge(resolvedDependencies,
                                 resolved.synthesizer,
@@ -165,18 +180,22 @@ public class Synthesizer {
         }
     }
 
-    public static PassBuilder passBuilder(Function function) {
-        return new PassBuilder(function);
+    public static PassBuilder passBuilder(String debugName) {
+        return new PassBuilder(debugName);
+    }
+    public static PassBuilder passBuilder() {
+        return new PassBuilder(null);
     }
 
     public static class PassBuilder {
-        final Synthesizer.Function function;
+        @Nullable
+        final String debugString;
         final List<Synthesizer> dependencies = new ArrayList<>();
         final List<NoiseProvider> requiredNoises = new ArrayList<>();
         int minY = Integer.MIN_VALUE, maxY = Integer.MAX_VALUE;
 
-        private PassBuilder(Function function) {
-            this.function = function;
+        private PassBuilder(String debugString) {
+            this.debugString = debugString;
         }
 
         public PassBuilder withRange(int minY, int maxY) {
@@ -201,23 +220,9 @@ public class Synthesizer {
             return this;
         }
 
-        private Synthesizer.Pass build(@Nullable String debugName, InterpolatingFieldResolution synthResolution) {
+        public Synthesizer.Pass build(Function function) {
             ImmutableList.Builder<Dependency> directDependencies = ImmutableList.builder();
             for (Synthesizer dependency : dependencies) {
-
-                // todo: make this not a requirement?
-                //       but, this does simplify padding stuff a ton...
-                //       doing otherwise REALLY REALLY complicates things.
-                // because resolutions always go from coarse -> fine down the dependency tree,
-                // padding is ALWAYS guaranteed to be maintained, no matter what. each cell
-                // will always encapsulate its dependents.
-                if (dependency.resolution.xzScale() < synthResolution.xzScale())
-                    throw new IllegalArgumentException(
-                         "dependencies must have xz resolution greater than or equal to their dependent! \n" +
-                         "currently: DEPENDENT " + (debugName != null ? debugName + " " : "") + "= " + synthResolution.xzScale() + "\n" +
-                         "           DEPENDENCY " + (dependency.debugName != null ? dependency.debugName + " " : "") + "= " + dependency.resolution.xzScale()
-                    );
-
                 int dependencyMinY = Math.max(minY, dependency.minY), dependencyMaxY = Math.min(maxY, dependency.maxY);
                 directDependencies.add(new Dependency(dependency, dependencyMinY, dependencyMaxY));
             }

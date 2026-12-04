@@ -20,7 +20,7 @@ import java.util.List;
 // computing container borders right now so it's useful to have the base
 // cell logic separated.
 public class CellularFluidField implements FluidField {
-    static final int[][] NEIGHBOR_OFFSETS = {
+    protected static final int[][] NEIGHBOR_OFFSETS = {
             // faces
             { 1,  0,  0}, {-1,  0,  0}, { 0,  1,  0}, { 0, -1,  0}, { 0,  0,  1}, { 0,  0, -1},
             // edges
@@ -32,23 +32,23 @@ public class CellularFluidField implements FluidField {
             {-1,  1,  1}, {-1,  1, -1}, {-1, -1,  1}, {-1, -1, -1},
     };
 
-    final int cellWidth, cellHeight;
-    final int halfCellWidth, halfCellHeight;
-    final int paddingCells;
+    public final int cellWidth, cellHeight;
+    public final int halfCellWidth, halfCellHeight;
+    public final int paddingCells;
 
-    final int cellCountXZ, cellCountY;
-    final int cellLayerSize;
-    final int minCellX, minCellY, minCellZ;
-    final FluidCell[] cells;
+    public final int cellCountXZ, cellCountY;
+    public final int cellLayerSize;
+    public final int minCellX, minCellY, minCellZ;
+    protected final FluidCell[] cells;
 
-    final int minX, minY, minZ;
-    final int paddingBlocksXZ, paddingBlocksY;
-    final int blockCountXZ, blockCountY;
-    final int blockLayerSize;
-    final BlockState[] fluidStates;
+    public final int minX, minY, minZ;
+    public final int paddingBlocksXZ, paddingBlocksY;
+    public final int blockCountXZ, blockCountY;
+    public final int blockLayerSize;
+    protected final BlockState[] fluidStates;
 
-    final PositionalRandomFactory aquiferRandom;
-    final FluidFieldFiller fluidFieldFiller;
+    protected final PositionalRandomFactory aquiferRandom;
+    protected final FluidFieldFiller fluidFieldFiller;
 
     public CellularFluidField(
             RandomState randomState,
@@ -117,21 +117,18 @@ public class CellularFluidField implements FluidField {
                     // create a new cell!
                     RandomSource cellRandom = aquiferRandom.at(globalCellX, globalCellY, globalCellZ);
                     double centerX = globalCellX * this.cellWidth +  cellRandom.triangle(this.halfCellWidth, this.halfCellWidth),
-                           centerY = globalCellY * this.cellHeight + cellRandom.triangle(this.halfCellWidth, this.halfCellWidth),
+                           centerY = globalCellY * this.cellHeight + cellRandom.triangle(this.halfCellHeight, this.halfCellHeight),
                            centerZ = globalCellZ * this.cellWidth +  cellRandom.triangle(this.halfCellWidth, this.halfCellWidth);
                     FluidLevel fluidLevel = this.fluidFieldFiller.compute((int)centerX, (int)centerY, (int)centerZ);
-                    for (ModifiesFluids fluidModifyingWorldFeature : fluidModifyingWorldFeatures) {
-                        fluidLevel = fluidModifyingWorldFeature.modifyFluidLevel(
-                                centerX, centerY, centerZ,
-                                fluidLevel, worldFeatureContext,
-                                seaFloorHeightRetriever
-                        );
-                    }
+
                     this.cells[index(cX, cY, cZ, this.cellCountXZ, this.cellCountY)] =
                             new FluidCell(centerX, centerY, centerZ, fluidLevel, this.cellHeight);
                 }
             }
         }
+
+        for (ModifiesFluids fluidModifyingWorldFeature : fluidModifyingWorldFeatures)
+            fluidModifyingWorldFeature.modifyFluidField(this, worldFeatureContext, seaFloorHeightRetriever);
     }
 
     // accelerates some computations by telling if a cell has all required neighbors, etc.
@@ -260,6 +257,19 @@ public class CellularFluidField implements FluidField {
         }
     }
 
+    public FluidCell getCell(int localCellX, int localCellY, int localCellZ) {
+        return this.cells[index(localCellX, localCellY, localCellZ, this.cellCountXZ, this.cellCountY)];
+    }
+    public void setCellFluidLevel(FluidCell cell, FluidLevel fluidLevel) {
+        cell.fluidLevel = fluidLevel;
+        if (cell.fluidLevel.height() > cell.centerY + cellHeight) cell.cellType = CellType.FULL;
+        else if (cell.fluidLevel.height() < cell.centerY - cellHeight) cell.cellType = CellType.EMPTY;
+        else cell.cellType = CellType.SURFACE;
+    }
+    public void setCellFluidLevel(int localCellX, int localCellY, int localCellZ, FluidLevel fluidLevel) {
+        this.setCellFluidLevel(getCell(localCellX, localCellY, localCellZ), fluidLevel);
+    }
+
     static int index(int x, int y, int z, int sizeXZ, int sizeY) {
         return x + z * sizeXZ + y * sizeXZ * sizeXZ;
     }
@@ -267,16 +277,17 @@ public class CellularFluidField implements FluidField {
         return x < 0 || x >= sizeXZ || y < 0 || y >= sizeY || z < 0 || z >= sizeXZ;
     }
 
-    protected static final class FluidCell {
-        final double centerX, centerY, centerZ;
-        final FluidLevel fluidLevel;
-        final CellType cellType;
-        boolean homogenousWithNeighbors;
+    public static class FluidCell {
+        public final double centerX, centerY, centerZ;
+        protected CellType cellType;
+        protected FluidLevel fluidLevel;
+        protected boolean homogenousWithNeighbors;
 
         FluidCell(double centerX, double centerY, double centerZ, FluidLevel fluidLevel, int cellHeight) {
             this.centerX = centerX;
             this.centerY = centerY;
             this.centerZ = centerZ;
+
             this.fluidLevel = fluidLevel;
             if (this.fluidLevel.height() > this.centerY + cellHeight) {
                 this.cellType = CellType.FULL;
@@ -286,22 +297,25 @@ public class CellularFluidField implements FluidField {
                 this.cellType = CellType.SURFACE;
             }
         }
-        int fluidHeight() {
+
+        public FluidLevel fluidLevel() { return this.fluidLevel; }
+        public int fluidHeight() {
             return this.fluidLevel.height();
         }
-        BlockState fluidType() {
+        public BlockState fluidType() {
             return this.fluidLevel.fluid();
         }
-        double distanceSq(int x, int y, int z) {
+
+        public double distanceSq(int x, int y, int z) {
             double dx = x - centerX, dy = y - centerY, dz = z - centerZ;
             return dx * dx + dy * dy + dz * dz;
         }
-        BlockState resolve(int y) {
+        public BlockState resolve(int y) {
             return y < fluidLevel.height() ? fluidLevel.fluid() : AIR;
         }
     }
 
-    enum CellType {
+    public enum CellType {
         FULL, EMPTY, SURFACE
     }
 }
