@@ -1,9 +1,11 @@
 package birsy.clinker.common.world.level.gen.content.synthesizers;
 
+import birsy.clinker.common.world.level.gen.system.sampling.noise.NoiseProvider;
 import birsy.clinker.common.world.level.gen.system.sampling.noise.VoronoiNoiseProvider;
 import birsy.clinker.common.world.level.gen.system.sampling.synthesizer.Synthesizer;
 import birsy.clinker.common.world.level.gen.system.sampling.field.InterpolatingFieldResolution;
 import birsy.clinker.common.world.level.gen.system.sampling.noise.FNLNoiseProvider;
+import birsy.clinker.core.util.HashUtils;
 import birsy.clinker.core.util.MathUtils;
 import net.minecraft.util.Mth;
 
@@ -35,14 +37,29 @@ public class OthershoreCaveSynthesizers {
                 return dist - radius;
             });
 
+    private static final NoiseProvider LEDGE_CELL_NOISE = VoronoiNoiseProvider.create("cave_ledges_xz_seed", 1, 2);
+    private static final double LEDGE_CELL_SCALE = 32.0;
+    private static final Synthesizer LEDGE_XZ_SEED = Synthesizer.builder("cave_ledges_xz_seed").withNoises(LEDGE_CELL_NOISE)
+            .build(InterpolatingFieldResolution.VERY_COARSE_2D, (ctx) -> {
+                float[] sample = ctx.noise(0).sampleSet(ctx.x() / LEDGE_CELL_SCALE, ctx.z() / LEDGE_CELL_SCALE);
+                return sample[2];
+            });
+    private static final Synthesizer LEDGE_XZ_FADE = Synthesizer.builder("cave_ledges_xz_fade").withNoises(LEDGE_CELL_NOISE)
+            .build(InterpolatingFieldResolution.VERY_COARSE_2D, (ctx) -> {
+                float[] sample = ctx.noise(0).sampleSet(ctx.x() / LEDGE_CELL_SCALE, ctx.z() / LEDGE_CELL_SCALE);
+                return (float) Mth.smoothstep(Mth.clamp((sample[4] - sample[3]) * 5, 0, 1));
+            });
     public static final Synthesizer LEDGES = Synthesizer.builder("cave_ledges")
-            .withNoises(VoronoiNoiseProvider.create("cave_ledges", 1, 3))
-            .withDependencies(UtilitySynthesizers.BASIC_NOISE_3D[3])
+            .withDependencies(LEDGE_XZ_SEED, LEDGE_XZ_FADE)
+            .withNoises(VoronoiNoiseProvider.create("cave_ledges", 1, 2))
             .build(InterpolatingFieldResolution.VERY_COARSE_XZ_FINE_Y, (ctx) -> {
-                float intensity = ctx.dependentValue(0) * 0.5F + 0.5F;
-                intensity = (float) Mth.smoothstep(intensity);
-                double x = ctx.x() / 24.0, z = ctx.z() / 24.0;
-                return Mth.clampedMap(ctx.noise(0).sampleSet(x, ctx.y() / 5.0, z)[3] * intensity, -1, 1, -10, 20);
+                float ledgeSeed = ctx.dependentValue(0);
+                float intensity = ctx.dependentValue(1);
+                if (intensity <= 0.01f) return 0.0f;
+                return Mth.clampedMap(
+                        ctx.noise(0).sampleSet(ledgeSeed * 1000, ctx.y() / 5.0)[2] * intensity,
+                        -1, 1, -10, 20
+                );
             });
 
     public static final Synthesizer NOODLES = Synthesizer.builder("cave_noodles")

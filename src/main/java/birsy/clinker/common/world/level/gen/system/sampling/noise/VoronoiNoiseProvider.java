@@ -12,6 +12,8 @@ public class VoronoiNoiseProvider {
         };
     }
 
+    // funky hex-ish voronoi i stole from god knows where
+    
     private record ThreeDimensional(long seed, float jitter, float[] result) implements NoiseSampler {
         private static final float MAX_JITTER = 0.25f;
 
@@ -24,13 +26,24 @@ public class VoronoiNoiseProvider {
             return sampleSet(x, y, z)[3];
         }
 
+        // returns:
+        // - [0]: nearest point x
+        // - [1]: nearest point y
+        // - [2]: nearest point z
+        // - [3]: cell hash (-1.0F, 1.0F]
+        // - [4]: f1 distance
+        // - [5]: f2 distance
         @Override
         public float[] sampleSet(double x, double y, double z) {
             int ax = Math.round((float) x), ay = Math.round((float) y), az = Math.round((float) z);
             int bx = Math.round((float) x - 0.5f), by = Math.round((float) y - 0.5f), bz = Math.round((float) z - 0.5f);
-
-            float distA = (float) sq(x - ax) + (float) sq(y - ay) + (float) sq(z - az);
-            float distB = (float) sq(x - bx - 0.5f) + (float) sq(y - by - 0.5f) + (float) sq(z - bz - 0.5f);
+            
+            float distA = (float) Mth.square(x - ax) +
+                          (float) Mth.square(y - ay) +
+                          (float) Mth.square(z - az);
+            float distB = (float) Mth.square(x - bx - 0.5f) +
+                          (float) Mth.square(y - by - 0.5f) +
+                          (float) Mth.square(z - bz - 0.5f);
 
             int cellX, cellY, cellZ, sub;
             if (distA <= distB) { cellX = ax; cellY = ay; cellZ = az; sub = 0; }
@@ -59,7 +72,7 @@ public class VoronoiNoiseProvider {
                     csub = sub;
                 }
 
-                int h = HashUtils.hash(seed, cx, cy, cz ^ (csub << 30));
+                int h = HashUtils.hash3dInt(seed, cx, cy, cz ^ (csub << 30));
                 float offsetX = HashUtils.bandToUnitFloat(h, 0, 11) * jitter * MAX_JITTER;
                 float offsetY = HashUtils.bandToUnitFloat(h, 11, 11) * jitter * MAX_JITTER;
                 float offsetZ = HashUtils.bandToUnitFloat(h, 22, 10) * jitter * MAX_JITTER;
@@ -86,13 +99,11 @@ public class VoronoiNoiseProvider {
             result[0] = nearestX + nb + nearestOffsetX;
             result[1] = nearestY + nb + nearestOffsetY;
             result[2] = nearestZ + nb + nearestOffsetZ;
-            result[3] = HashUtils.bitsToUnitFloat(HashUtils.hash(seed + 1, nearestX, nearestY, nearestZ ^ (nearestSub << 30)));
+            result[3] = HashUtils.bitsToUnitFloat(HashUtils.hash3dInt(seed + 1, nearestX, nearestY, nearestZ ^ (nearestSub << 30)));
             result[4] = Mth.sqrt(f1);
             result[5] = Mth.sqrt(f2);
             return result;
         }
-
-        private static double sq(double v) { return v * v; }
     }
 
     private record TwoDimensional(long seed, float jitter, float[] result) implements NoiseSampler {
@@ -114,6 +125,12 @@ public class VoronoiNoiseProvider {
             return sampleSet(x, z)[2];
         }
 
+        // returns:
+        // - [0]: nearest point x
+        // - [1]: nearest point z
+        // - [2]: cell hash (-1.0F, 1.0F]
+        // - [3]: f1 distance
+        // - [4]: f2 distance
         @Override
         public float[] sampleSet(double x, double z) {
             float r = (float) (z / SQRT3_2);
@@ -135,7 +152,7 @@ public class VoronoiNoiseProvider {
                 int neighborQ = cellQ + (n < 0 ? 0 : NEIGHBORS[n][0]);
                 int neighborR = cellR + (n < 0 ? 0 : NEIGHBORS[n][1]);
 
-                int h = HashUtils.hash(seed, neighborQ, neighborR, 0);
+                int h = HashUtils.hash3dInt(seed, neighborQ, neighborR, 0);
                 float offsetX = HashUtils.bandToUnitFloat(h, 0, 16) * jitter * MAX_JITTER_COMPONENT;
                 float offsetZ = HashUtils.bandToUnitFloat(h, 16, 16) * jitter * MAX_JITTER_COMPONENT;
 
@@ -155,7 +172,7 @@ public class VoronoiNoiseProvider {
 
             result[0] = nearestQ + 0.5f * nearestR + nearestOffsetX;
             result[1] = nearestR * SQRT3_2 + nearestOffsetZ;
-            result[2] = HashUtils.bitsToUnitFloat(HashUtils.hash(seed + 1, nearestQ, nearestR, 0));
+            result[2] = HashUtils.bitsToUnitFloat(HashUtils.hash3dInt(seed + 1, nearestQ, nearestR, 0));
             result[3] = Mth.sqrt(f1);
             result[4] = Mth.sqrt(f2);
             return result;
