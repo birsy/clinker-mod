@@ -4,10 +4,12 @@ import birsy.clinker.common.world.level.gen.content.synthesizers.OthershoreCaveS
 import birsy.clinker.common.world.level.gen.content.synthesizers.UtilitySynthesizers;
 import birsy.clinker.common.world.level.gen.system.biome.BiomeGenerationInfo;
 import birsy.clinker.common.world.level.gen.system.fluid.CellularFluidField;
+import birsy.clinker.common.world.level.gen.system.fluid.FluidLevel;
 import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureGenerationContext;
 import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureRealizationContext;
 import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.capabilities.ModifiesCaveSynthesizer;
 import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.capabilities.ModifiesFluids;
+import birsy.clinker.common.world.level.gen.system.sampling.field.InterpolatingField;
 import birsy.clinker.common.world.level.gen.system.sampling.field.InterpolatingFieldResolution;
 import birsy.clinker.common.world.level.gen.system.sampling.noise.FNLNoiseProvider;
 import birsy.clinker.common.world.level.gen.system.sampling.noise.NoiseProvider;
@@ -23,6 +25,7 @@ import net.minecraft.core.QuartPos;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Blocks;
 
 import javax.annotation.Nullable;
 import java.util.Optional;
@@ -55,14 +58,14 @@ public class CrackleCaveWorldFeature extends CylindricalBoundsWorldFeature imple
     protected static final Synthesizer CELL_EDGE_DIST_SYNTHESIZER = Synthesizer.builder("cave_crackle_cell_edge_dist")
             .withNoises(CELL_NOISE, OFFSET_NOISE)
             .build(InterpolatingFieldResolution.COARSE_2D, ctx -> {
-                double freq = 48.0, x = ctx.x() / freq, z = ctx.z() / freq;
+                double freq = 53.0, x = ctx.x() / freq, z = ctx.z() / freq;
                 float[] sample = sampleCells(ctx, x, z);
                 return (sample[4] - sample[3]) * (float) freq * 0.5F;
             });
     protected static final Synthesizer CELL_VALUE_SYNTHESIZER = Synthesizer.builder("cave_crackle_cell_value")
             .withNoises(CELL_NOISE, OFFSET_NOISE)
             .build(InterpolatingFieldResolution.COARSE_2D, ctx -> {
-                double freq = 48.0, x = ctx.x() / freq, z = ctx.z() / freq;
+                double freq = 53.0, x = ctx.x() / freq, z = ctx.z() / freq;
                 return Mth.clampedMap(sampleCells(ctx, x, z)[2], 0.0F, 1.0F, 0.0F, 1.0F);
             });
     protected static float[] sampleCells(SynthesizerContext ctx, double x, double z) {
@@ -78,7 +81,7 @@ public class CrackleCaveWorldFeature extends CylindricalBoundsWorldFeature imple
                     return (float) Mth.length(ctx.x() - centerX, ctx.z() - centerZ);
                 });
         int lowerBound = Math.max(minY, height - maxTubeRadius - 10),
-            upperBound = Math.min(maxY, height + maxTubeRadius + 10);
+            upperBound = Math.min(maxY, height + maxTubeRadius + 20);
         return Synthesizer.passBuilder("cave_crackle")
                 .withDependencies(CELL_EDGE_DIST_SYNTHESIZER, CELL_VALUE_SYNTHESIZER, distSynth, UtilitySynthesizers.HEIGHT_OFFSET, OthershoreCaveSynthesizers.VORONOI_SPELEOTHEMS)
                 .withRange(lowerBound, upperBound)
@@ -92,20 +95,20 @@ public class CrackleCaveWorldFeature extends CylindricalBoundsWorldFeature imple
                     if (dist > radius + 10) return ctx.oldValue();
 
                     float tubeRadius = Mth.clampedMap(dist, radius - 20, radius, maxTubeRadius, 0);
-                    float verticalOffset = ctx.y() - (height + heightOffset),
-                          verticalDist = Math.abs(verticalOffset);
+                    float verticalOffset = ctx.y() - (height + heightOffset);
 
-                    float tube = (float) -Mth.length(cellEdge, verticalDist * (verticalOffset > 0 ? 0.25 : 0.5)) + tubeRadius,
+                    float tube = (float) -Mth.length(cellEdge, Math.max(verticalOffset * 0.5, 0)) + tubeRadius,
                           floor = ctx.y() - (height + heightOffset - tubeRadius * 2),
-                          platforms = -Math.abs(ctx.y() - (height + heightOffset + 4)) + cellVal * tubeRadius;
-                    float crackleCaveDistance = Math.max(Math.min(tube, floor), platforms);
+                          platforms = -Math.abs(ctx.y() - (height + heightOffset)) + cellVal * tubeRadius;
+                    float crackleCaveDistance = Math.min(tube, floor);
 
                     // apply aquifer intrusion prevention
                     crackleCaveDistance = MathUtils.smoothMin(crackleCaveDistance, ctx.y() - OthershoreCaveSynthesizers.AQUIFER_START_HEIGHT, 5);
 
                     // apply speleothems
-                    speleothems = speleothems + crackleCaveDistance;
-                    crackleCaveDistance = Math.min(crackleCaveDistance, speleothems);
+                    platforms = Math.min(platforms, speleothems + platforms * 0.1F);
+
+                    crackleCaveDistance = Math.max(platforms, crackleCaveDistance);
 
                     // "fill in" the existing cave values, in parts
                     float filled = Mth.clampedLerp(
@@ -120,6 +123,37 @@ public class CrackleCaveWorldFeature extends CylindricalBoundsWorldFeature imple
 
     @Override
     public void modifyFluidField(CellularFluidField field, WorldFeatureGenerationContext context, DependencyRetriever seaFloorHeightRetriever) {
-        // todo
+        int minY = (this.height - 8) - field.cellHeight,
+            maxY = (this.height + 8) + field.cellHeight;
+        FluidLevel fluid = new FluidLevel(this.height - 6, Blocks.WATER.defaultBlockState());
+        DependencyRetriever cellFieldRetriever = new DependencyRetriever.Field(
+                context.chunkPos().getMinBlockX(),
+                context.heightAccessor().getMinBuildHeight(),
+                context.chunkPos().getMinBlockZ(),
+                context.cache().sampleThisChunk(CELL_EDGE_DIST_SYNTHESIZER, field.paddingBlocksXZ + 1)
+        );
+
+        for(CellularFluidField.FluidCell cell : ModifiesFluids.cellsBetweenHeights(field, minY, maxY)) {
+            double x = cell.centerX, y = cell.centerY, z = cell.centerZ;
+
+            if (y > this.height + 8 || y < this.height - 16)
+                continue;
+
+            double surfaceY = seaFloorHeightRetriever.retrieve((int) x, 0, (int) z) - 10;
+            if (y > surfaceY || fluid.height() > surfaceY)
+                continue;
+
+            double horizontalDistance = Mth.length(x - centerX, z - centerZ);
+            if (horizontalDistance - radius > 0)
+                continue;
+
+            FluidLevel currentFluidLevel = cell.fluidLevel();
+            if (currentFluidLevel.height() > fluid.height()) continue;
+
+            float cellDist = cellFieldRetriever.retrieve((int) x, (int) y, (int) z);
+            if (cellDist - 12 > 0) continue;
+
+            field.setCellFluidLevel(cell, fluid);
+        }
     }
 }
