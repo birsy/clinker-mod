@@ -56,7 +56,6 @@ public class OreVeinWorldFeature extends CylindricalBoundsWorldFeature implement
             int minY = Math.max(configuration.minY().resolveY(heightResolutionContext), y - yRadius),
                 maxY = Math.min(configuration.maxY().resolveY(heightResolutionContext), y + yRadius);
             if (minY >= maxY) return Optional.empty();
-            Clinker.LOGGER.info("vein {} {} {}", centerX, (minY + maxY) / 2, centerZ);
             return Optional.of(new OreVeinWorldFeature(centerX, centerZ, minY, maxY, xzRadius, configuration));
         };
     }
@@ -77,8 +76,7 @@ public class OreVeinWorldFeature extends CylindricalBoundsWorldFeature implement
 
     @Override
     public void modifySurfaceDecoration(WorldGenLevel level, ChunkAccess chunk, WorldFeatureGenerationContext worldContext) {
-        BlockState ore = configuration.ore.get(),
-                core = configuration.core.get();
+        BlockState ore = configuration.ore.get(), core = configuration.core.get();
         float veinThickness = configuration.veinThickness();
 
         ChunkPos chunkPos = worldContext.chunkPos();
@@ -90,7 +88,7 @@ public class OreVeinWorldFeature extends CylindricalBoundsWorldFeature implement
                 .withDependencies(ORE_VEIN_TUBES_A, ORE_VEIN_TUBES_B)
                 .withRange(minY, maxY)
                 .withDefaultValue(100)
-                .build(InterpolatingFieldResolution.FINE, ctx -> {
+                .build(InterpolatingFieldResolution.COARSE, ctx -> {
                     float tubeRadius = veinThickness;
                     tubeRadius *= Mth.clampedMap(ctx.y(), minY, minY + 10, 0, 1);
                     tubeRadius *= Mth.clampedMap(ctx.y(), maxY, maxY - 10, 0, 1);

@@ -34,15 +34,15 @@ public final class ClinkerWorldFeatures {
                 WORLD_FEATURE_TYPES.register("test_cave_biome", () -> new WorldFeatureType<>(0, 0, TestCaveBiomeWorldFeature::realize));
 
         public static final DeferredHolder<WorldFeatureType<?>, WorldFeatureType<OreVeinWorldFeature>> LEAD_ORE_VEIN =
-                WORLD_FEATURE_TYPES.register("lead_ore_vein", () -> new WorldFeatureType<>(0, 50,
+                WORLD_FEATURE_TYPES.register("lead_ore_vein", () -> new WorldFeatureType<>(0, 0,
                         OreVeinWorldFeature.factory(new OreVeinWorldFeature.Configuration(
                                 () -> ClinkerBlocks.LEAD_ORE.get().defaultBlockState(), () -> ClinkerBlocks.RAW_LEAD_BLOCK.get().defaultBlockState(),
-                                UniformInt.of(50, 100),
+                                UniformInt.of(25, 50),
                                 TrapezoidHeight.of(
-                                        VerticalAnchor.absolute(OthershoreGenerationConstants.SEA_HEIGHT - 40),
+                                        VerticalAnchor.absolute(OthershoreGenerationConstants.AQUIFER_MAX_HEIGHT + 20),
                                         VerticalAnchor.absolute(OthershoreGenerationConstants.UPPER_SHELF_HEIGHT - 30)
                                 ),
-                                UniformInt.of(20, 50),
+                                UniformInt.of(10, 25),
                                 VerticalAnchor.absolute(OthershoreGenerationConstants.AQUIFER_MAX_HEIGHT),
                                 VerticalAnchor.absolute(OthershoreGenerationConstants.UPPER_SHELF_HEIGHT - 10),
                                 8F
@@ -70,7 +70,7 @@ public final class ClinkerWorldFeatures {
         public static final DeferredHolder<WorldFeatureSpawnSet, WorldFeatureSpawnSet> ORE_VEINS =
                 WORLD_FEATURE_SPAWNS.register("ore_veins",
                         () -> WorldFeatureSpawnSet.builder(3)
-                                .add(Types.LEAD_ORE_VEIN.get(), UniformInt.of(1, 2))
+                                .add(Types.LEAD_ORE_VEIN.get(), UniformInt.of(1, 4))
                                 .build()
                 );
 
