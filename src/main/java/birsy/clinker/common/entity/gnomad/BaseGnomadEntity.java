@@ -47,6 +47,7 @@ import static net.minecraft.world.entity.monster.Monster.createMonsterAttributes
 
 public abstract class BaseGnomadEntity<E extends BaseGnomadEntity<E>> extends GroundLocomotionEntity<E>
         implements Enemy, SmartBrainOwner<E>, SquadMember<E>, Sitter<E>, EntityTosser<E> {
+    protected static final EntityDataAccessor<Boolean> DATA_SITTING = SynchedEntityData.defineId(BaseGnomadEntity.class, EntityDataSerializers.BOOLEAN);
     protected static final EntityDataAccessor<Integer> DATA_SIT_POSE = SynchedEntityData.defineId(BaseGnomadEntity.class, EntityDataSerializers.INT);
     protected static final EntityDataAccessor<Integer> DATA_HELD_ENTITY = SynchedEntityData.defineId(BaseGnomadEntity.class, EntityDataSerializers.INT);
 
@@ -63,7 +64,7 @@ public abstract class BaseGnomadEntity<E extends BaseGnomadEntity<E>> extends Gr
         super.createModules();
         this.squadModule = modules().add(new SquadModule<>(this.moduleMe(), this.squadPositionWeight()));
         this.tossModule = modules().add(new EntityTosserModule<>(this.moduleMe(), DATA_HELD_ENTITY, new Vec3(0, this.getDimensions(Pose.STANDING).height() + 0.5F, 0), 1));
-        this.sitModule = modules().add(new SitterModule<>(this.moduleMe(), DATA_SIT_POSE, 2));
+        this.sitModule = modules().add(new SitterModule<>(this.moduleMe(), DATA_SITTING, DATA_SIT_POSE, 2));
     }
 
     @Override public SquadModule<E> squadModule() { return this.squadModule; }

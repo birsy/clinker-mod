@@ -1,5 +1,6 @@
 package birsy.clinker.common.entity.homunculoids;
 
+import birsy.clinker.common.entity.ai.behaviors.SetUnbiasedRandomWalkTarget;
 import birsy.clinker.common.entity.ai.behaviors.FollowBehindEntity;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.world.entity.EntityType;
@@ -14,7 +15,6 @@ import net.tslat.smartbrainlib.api.core.behaviour.custom.attack.AnimatableMeleeA
 import net.tslat.smartbrainlib.api.core.behaviour.custom.look.LookAtTarget;
 import net.tslat.smartbrainlib.api.core.behaviour.custom.misc.Idle;
 import net.tslat.smartbrainlib.api.core.behaviour.custom.move.MoveToWalkTarget;
-import net.tslat.smartbrainlib.api.core.behaviour.custom.path.SetRandomWalkTarget;
 import net.tslat.smartbrainlib.api.core.behaviour.custom.path.SetWalkTargetToAttackTarget;
 import net.tslat.smartbrainlib.api.core.behaviour.custom.target.InvalidateAttackTarget;
 import net.tslat.smartbrainlib.api.core.behaviour.custom.target.SetPlayerLookTarget;
@@ -64,7 +64,7 @@ public class PouncerHomunculoid extends HomunculoidEntity implements SmartBrainO
                 new FollowBehindEntity<PouncerHomunculoid>()
                         .entityProvider(OwnableEntity::getOwner),
                 new OneRandomBehaviour<> (
-                        new SetRandomWalkTarget<>().setRadius(2),
+                        new SetUnbiasedRandomWalkTarget<>().setRadius(2),
                         new Idle<>().runFor(entity -> entity.getRandom().nextInt(30, 60))) );
     }
 

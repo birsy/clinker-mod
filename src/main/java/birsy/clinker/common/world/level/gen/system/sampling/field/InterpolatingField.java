@@ -54,10 +54,9 @@ public class InterpolatingField {
             localY = y & yCellMask,
             localZ = paddedZ & xzCellMask;
         float facX = localX * invXZCellSize,
-              facZ = localY * invYCellSize,
-              facY = localZ * invXZCellSize;
+              facY = localY * invYCellSize,
+              facZ = localZ * invXZCellSize;
         int nextX = cellX + 1, nextY = cellY + 1, nextZ = cellZ + 1;
-
         float x0 = Mth.lerp(facX, field[cellX + cellZ * xzCellCount + cellY * sliceCellCount], field[nextX + cellZ * xzCellCount + cellY * sliceCellCount]),
               x1 = Mth.lerp(facX, field[cellX + nextZ * xzCellCount + cellY * sliceCellCount], field[nextX + nextZ * xzCellCount + cellY * sliceCellCount]),
               x2 = Mth.lerp(facX, field[cellX + cellZ * xzCellCount + nextY * sliceCellCount], field[nextX + cellZ * xzCellCount + nextY * sliceCellCount]),

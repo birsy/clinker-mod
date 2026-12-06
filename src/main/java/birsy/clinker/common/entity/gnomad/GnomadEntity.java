@@ -2,6 +2,7 @@ package birsy.clinker.common.entity.gnomad;
 
 import birsy.clinker.client.entity.gnomad.basic.GnomadAnimator;
 import birsy.clinker.client.entity.gnomad.basic.GnomadSkeleton;
+import birsy.clinker.common.entity.ai.behaviors.SetUnbiasedRandomWalkTarget;
 import birsy.clinker.common.entity.ai.behaviors.PostSquadTask;
 import birsy.clinker.common.entity.gnomad.gnomind.behaviors.sets.RelaxWithSquadBehaviorSet;
 import birsy.clinker.common.entity.gnomad.gnomind.behaviors.sets.SharedGnomadBehaviorSets;
@@ -12,8 +13,6 @@ import birsy.clinker.core.registry.ClinkerItems;
 import foundry.veil.api.client.necromancer.SkeletonParent;
 import foundry.veil.api.client.necromancer.animation.Animator;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
@@ -30,7 +29,6 @@ import net.tslat.smartbrainlib.api.core.behaviour.OneRandomBehaviour;
 import net.tslat.smartbrainlib.api.core.behaviour.custom.attack.AnimatableRangedAttack;
 import net.tslat.smartbrainlib.api.core.behaviour.custom.misc.Idle;
 import net.tslat.smartbrainlib.api.core.behaviour.custom.misc.Panic;
-import net.tslat.smartbrainlib.api.core.behaviour.custom.path.SetRandomWalkTarget;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Set;
@@ -45,6 +43,14 @@ public class GnomadEntity extends BaseGnomadEntity<GnomadEntity>
         this.suppliesModule = this.modules().add(
                 new SuppliesModule<>(this, 10)
         );
+    }
+
+    @Override
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
+        if (pose == Pose.SITTING)
+            return super.getDefaultDimensions(pose)
+                .scale(1, 0.8F);
+        return super.getDefaultDimensions(pose);
     }
 
     @Override
@@ -88,7 +94,7 @@ public class GnomadEntity extends BaseGnomadEntity<GnomadEntity>
                                 .maximumDistance(10.0F)
                                 .speedModifier(0.5F),
                         new OneRandomBehaviour<GnomadEntity>(
-                                new SetRandomWalkTarget<>().speedModifier(0.5F),
+                                new SetUnbiasedRandomWalkTarget<>().speedModifier(0.5F),
                                 new Idle<>().runFor(mob -> mob.getRandom().nextInt(30, 120))
                         )
                 )

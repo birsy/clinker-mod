@@ -2,6 +2,7 @@ package birsy.clinker.common.entity.gnomad;
 
 import birsy.clinker.client.entity.gnomad.runt.GnomadRuntAnimator;
 import birsy.clinker.client.entity.gnomad.runt.GnomadRuntSkeleton;
+import birsy.clinker.common.entity.ai.behaviors.SetUnbiasedRandomWalkTarget;
 import birsy.clinker.common.entity.ai.behaviors.ClaimSquadTask;
 import birsy.clinker.common.entity.gnomad.gnomind.behaviors.sets.SharedGnomadBehaviorSets;
 import birsy.clinker.common.entity.gnomad.gnomind.behaviors.StayNearSquadCenter;
@@ -15,7 +16,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
@@ -26,7 +26,6 @@ import net.tslat.smartbrainlib.api.core.behaviour.FirstApplicableBehaviour;
 import net.tslat.smartbrainlib.api.core.behaviour.OneRandomBehaviour;
 import net.tslat.smartbrainlib.api.core.behaviour.custom.misc.Idle;
 import net.tslat.smartbrainlib.api.core.behaviour.custom.misc.Panic;
-import net.tslat.smartbrainlib.api.core.behaviour.custom.path.SetRandomWalkTarget;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Set;
@@ -94,7 +93,7 @@ public class GnomadRuntEntity extends BaseGnomadEntity<GnomadRuntEntity> impleme
                                 .speedModifier(2.0F),
                         SharedGnomadBehaviorSets.<GnomadRuntEntity>setIdleLookTargets(),
                         new OneRandomBehaviour<GnomadRuntEntity>(
-                                new SetRandomWalkTarget<>().speedModifier(0.5F),
+                                new SetUnbiasedRandomWalkTarget<>().speedModifier(0.5F),
                                 new Idle<>().runFor(mob -> mob.getRandom().nextInt(30, 60))
                         )
                 )

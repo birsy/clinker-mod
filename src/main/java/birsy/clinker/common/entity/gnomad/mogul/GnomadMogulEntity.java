@@ -2,6 +2,7 @@ package birsy.clinker.common.entity.gnomad.mogul;
 
 import birsy.clinker.client.entity.gnomad.mogul.GnomadMogulAnimator;
 import birsy.clinker.client.entity.gnomad.mogul.GnomadMogulSkeleton;
+import birsy.clinker.common.entity.ai.behaviors.SetUnbiasedRandomWalkTarget;
 import birsy.clinker.common.entity.ai.behaviors.InvalidateLookAtTarget;
 import birsy.clinker.common.entity.ai.behaviors.LocomotorLookAtTarget;
 import birsy.clinker.common.entity.ai.sensor.PathObstructionSensor;
@@ -11,17 +12,12 @@ import birsy.clinker.common.entity.gnomad.gnomind.behaviors.ReportKnownEnemyLoca
 import birsy.clinker.common.entity.gnomad.gnomind.behaviors.StayNearSquadCenter;
 import birsy.clinker.common.entity.gnomad.gnomind.behaviors.sets.RelaxWithSquadBehaviorSet;
 import birsy.clinker.common.entity.gnomad.gnomind.behaviors.sets.SharedGnomadBehaviorSets;
-import birsy.clinker.common.entity.gnomad.gnomind.sensors.LastKnownEnemyPositionSensor;
-import birsy.clinker.common.entity.gnomad.gnomind.sensors.NearestSupplyDepotSensor;
-import birsy.clinker.common.entity.gnomad.gnomind.sensors.SquadSensor;
 import birsy.clinker.common.entity.module.modules.SquadMember;
 import birsy.clinker.common.entity.system.squad.Squad;
 import birsy.clinker.common.entity.system.squad.SquadSystem;
-import birsy.clinker.core.registry.ClinkerBlocks;
 import birsy.clinker.core.registry.ClinkerTags;
 import foundry.veil.api.client.necromancer.SkeletonParent;
 import foundry.veil.api.client.necromancer.animation.Animator;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -51,12 +47,8 @@ import net.tslat.smartbrainlib.api.core.behaviour.OneRandomBehaviour;
 import net.tslat.smartbrainlib.api.core.behaviour.custom.misc.Idle;
 import net.tslat.smartbrainlib.api.core.behaviour.custom.misc.Panic;
 import net.tslat.smartbrainlib.api.core.behaviour.custom.move.MoveToWalkTarget;
-import net.tslat.smartbrainlib.api.core.behaviour.custom.path.SetRandomWalkTarget;
 import net.tslat.smartbrainlib.api.core.behaviour.custom.target.SetAttackTarget;
 import net.tslat.smartbrainlib.api.core.sensor.ExtendedSensor;
-import net.tslat.smartbrainlib.api.core.sensor.vanilla.HurtBySensor;
-import net.tslat.smartbrainlib.api.core.sensor.vanilla.NearbyLivingEntitySensor;
-import net.tslat.smartbrainlib.api.core.sensor.vanilla.NearbyPlayersSensor;
 import net.tslat.smartbrainlib.util.EntityRetrievalUtil;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
@@ -277,7 +269,7 @@ public class GnomadMogulEntity extends BaseGnomadEntity<GnomadMogulEntity> imple
                                 .maximumDistance(10.0F)
                                 .speedModifier(0.5F),
                         new OneRandomBehaviour<GnomadMogulEntity>(
-                                new SetRandomWalkTarget<>().speedModifier(0.5F),
+                                new SetUnbiasedRandomWalkTarget<>().speedModifier(0.5F),
                                 new Idle<>().runFor(mob -> mob.getRandom().nextInt(30, 120))
                         )
                 )

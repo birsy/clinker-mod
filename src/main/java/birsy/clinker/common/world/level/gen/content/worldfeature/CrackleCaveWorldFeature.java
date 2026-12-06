@@ -1,5 +1,6 @@
 package birsy.clinker.common.world.level.gen.content.worldfeature;
 
+import birsy.clinker.common.world.level.gen.OthershoreGenerationConstants;
 import birsy.clinker.common.world.level.gen.content.synthesizers.OthershoreCaveSynthesizers;
 import birsy.clinker.common.world.level.gen.content.synthesizers.UtilitySynthesizers;
 import birsy.clinker.common.world.level.gen.system.biome.BiomeGenerationInfo;
@@ -49,7 +50,6 @@ public class CrackleCaveWorldFeature extends CylindricalBoundsWorldFeature imple
         BiomeGenerationInfo generationInfo = BiomeGenerationInfo.fromBiome(biome);
         int height = randomSource.nextIntBetweenInclusive(0, generationInfo.shaper().baseHeight + 16);
         int radius = (int) randomSource.triangle(100, 20);
-        Clinker.LOGGER.info("{} {} {}", centerX, height, centerZ);
         return Optional.of(new CrackleCaveWorldFeature(centerX, centerZ, radius, height));
     }
 
@@ -103,7 +103,7 @@ public class CrackleCaveWorldFeature extends CylindricalBoundsWorldFeature imple
                     float crackleCaveDistance = Math.min(tube, floor);
 
                     // apply aquifer intrusion prevention
-                    crackleCaveDistance = MathUtils.smoothMin(crackleCaveDistance, ctx.y() - OthershoreCaveSynthesizers.AQUIFER_START_HEIGHT, 5);
+                    crackleCaveDistance = MathUtils.smoothMin(crackleCaveDistance, ctx.y() - OthershoreGenerationConstants.AQUIFER_MAX_HEIGHT, 5);
 
                     // apply speleothems
                     platforms = Math.min(platforms, speleothems + platforms * 0.1F);

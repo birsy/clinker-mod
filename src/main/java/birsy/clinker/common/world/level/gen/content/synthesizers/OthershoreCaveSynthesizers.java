@@ -9,9 +9,9 @@ import birsy.clinker.core.util.HashUtils;
 import birsy.clinker.core.util.MathUtils;
 import net.minecraft.util.Mth;
 
-public class OthershoreCaveSynthesizers {
-    public static final int AQUIFER_START_HEIGHT = 0;
+import static birsy.clinker.common.world.level.gen.OthershoreGenerationConstants.*;
 
+public class OthershoreCaveSynthesizers {
     public static final Synthesizer ENTRANCE_MASK = Synthesizer.builder("cave_entrance_mask")
             .withNoises(FNLNoiseProvider.create("cave_entrance"))
             .build(InterpolatingFieldResolution.COARSE_2D, (ctx) ->
@@ -66,7 +66,7 @@ public class OthershoreCaveSynthesizers {
             .withNoises(FNLNoiseProvider.create("cave_noodle_a"), FNLNoiseProvider.create("cave_noodle_b"),
                        FNLNoiseProvider.create("cave_noodle_c"), FNLNoiseProvider.create("cave_noodle_d"))
             //.withDependencies(SPELEOTHEMS)
-            .withRange(AQUIFER_START_HEIGHT, Integer.MAX_VALUE)
+            .withRange(AQUIFER_MAX_HEIGHT, Integer.MAX_VALUE)
             .withDefaultValue(-100)
             .build(InterpolatingFieldResolution.COARSE, (ctx) -> {
                 float frequency = 1.0F / 150.0F;
@@ -84,16 +84,16 @@ public class OthershoreCaveSynthesizers {
                 sumOfSquaresB = 25 - sumOfSquaresB;
 
                 float noodleCaves = Math.max(sumOfSquaresA, sumOfSquaresB);
-                return MathUtils.smoothMin(noodleCaves, ctx.y() - AQUIFER_START_HEIGHT, 5);
+                return MathUtils.smoothMin(noodleCaves, ctx.y() - AQUIFER_MAX_HEIGHT, 5);
 //                float speleothem = ctx.dependentValue(0);
 //                speleothem = MathUtils.smoothMin(speleothem, 0, 3);
 //
-//                return MathUtils.smoothMin(noodleCaves + speleothem * 5, ctx.y() - AQUIFER_START_HEIGHT, 5);
+//                return MathUtils.smoothMin(noodleCaves + speleothem * 5, ctx.y() - AQUIFER_MAX_HEIGHT, 5);
             });
 
     public static final Synthesizer LEDGIFIED_NOODLES = Synthesizer.builder("ledgified_cave_noodles")
             .withDependencies(NOODLES, LEDGES, VORONOI_SPELEOTHEMS)
-            .withRange(AQUIFER_START_HEIGHT, Integer.MAX_VALUE)
+            .withRange(AQUIFER_MAX_HEIGHT, Integer.MAX_VALUE)
             .withDefaultValue(-100)
             .build(InterpolatingFieldResolution.COARSE_XZ_FINE_Y, (ctx) -> {
                 float noodleCaves = ctx.dependentValue(0);
@@ -107,7 +107,7 @@ public class OthershoreCaveSynthesizers {
             .build(InterpolatingFieldResolution.COARSE_2D, (ctx) ->
                     Mth.clampedMap(
                             ctx.noise(0).sample(ctx.x() / 64.0F, ctx.z() / 64.0F),
-                            -1, 1, AQUIFER_START_HEIGHT - 15, AQUIFER_START_HEIGHT + 3
+                            -1, 1, AQUIFER_MAX_HEIGHT - 15, AQUIFER_MAX_HEIGHT + 3
                     )
             );
     public static final Synthesizer AQUIFER_ISLANDS = Synthesizer.builder("cave_aquifer_islands")
@@ -134,7 +134,7 @@ public class OthershoreCaveSynthesizers {
             });
     public static final Synthesizer AQUIFER = Synthesizer.builder("cave_aquifer_combined")
             .withDependencies(AQUIFER_CEILING_HEIGHT, AQUIFER_ISLANDS, AQUIFER_WALLS, SPELEOTHEMS)
-            .withRange(Integer.MIN_VALUE, AQUIFER_START_HEIGHT)
+            .withRange(Integer.MIN_VALUE, AQUIFER_MAX_HEIGHT)
             .withDefaultValue(-100)
             .build(InterpolatingFieldResolution.COARSE, (ctx) -> {
                 float seaLevel = -40;

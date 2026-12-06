@@ -4,6 +4,8 @@ import birsy.clinker.common.entity.ai.behaviors.DecisionBehaviour;
 import birsy.clinker.common.entity.ai.behaviors.SetWalkTargetToPos;
 import birsy.clinker.common.entity.ai.behaviors.ClaimSquadTask;
 import birsy.clinker.common.entity.ai.behaviors.PostSquadTask;
+import birsy.clinker.common.entity.gnomad.BaseGnomadEntity;
+import birsy.clinker.common.entity.gnomad.gnomind.behaviors.FaceRelaxationPoint;
 import birsy.clinker.common.entity.gnomad.gnomind.squadtasks.RelaxWithSquadTask;
 import birsy.clinker.common.entity.module.ModuleHolder;
 import birsy.clinker.common.entity.module.modules.Sitter;
@@ -34,10 +36,11 @@ import java.util.Optional;
 
 public class RelaxWithSquadBehaviorSet {
     private static final int DISTANCE_THRESHOLD = 4;
-    public static <E extends Mob & ModuleHolder<E> & Sitter<E> & SquadMember<E> & SmartBrainOwner<E>> BrainActivityGroup<E> createActivity(int minTime, int maxTime) {
+    public static <E extends BaseGnomadEntity<E>> BrainActivityGroup<E> createActivity(int minTime, int maxTime) {
         return new BrainActivityGroup<E>(ClinkerActivities.RELAX.get())
                 .behaviours(
                         SharedGnomadBehaviorSets.setIdleLookTargets(),
+                        new FaceRelaxationPoint<>(),
                         new DecisionBehaviour<>(
                                 (entity) -> {
                                     GlobalPos relaxPoint = getRelaxationPoint(entity);
@@ -66,12 +69,12 @@ public class RelaxWithSquadBehaviorSet {
                          .stopIf((entity) -> entity.getLastDamageSource() != null)
                 ).requireAndWipeMemoriesOnUse(ClinkerMemoryModules.RELAXATION_POSITION.get());
     }
-    public static <E extends Mob & ModuleHolder<E> & Sitter<E> & SquadMember<E> & SmartBrainOwner<E>> ExtendedBehaviour<E> tryInitiate(int initiationChance, int joinChance) {
+
+    public static <E extends BaseGnomadEntity<E>> ExtendedBehaviour<E> tryInitiate(int initiationChance, int joinChance) {
         if (initiationChance <= 0)
             return new ClaimSquadTask<E>(task -> task instanceof RelaxWithSquadTask)
                 .startCondition(entity -> RandomUtil.oneInNChance(joinChance) && !BrainUtils.hasMemory(entity, ClinkerMemoryModules.ASSIGNED_SQUAD_TASK.get()))
                 .cooldownFor(entity -> 600);
-
         return new FirstApplicableBehaviour<>(
                 new ClaimSquadTask<E>(task -> task instanceof RelaxWithSquadTask)
                         .startCondition(entity -> RandomUtil.oneInNChance(joinChance))
@@ -99,10 +102,10 @@ public class RelaxWithSquadBehaviorSet {
     private static <E extends LivingEntity> @Nullable GlobalPos getRelaxationPoint(E entity) {
         return BrainUtils.getMemory(entity, ClinkerMemoryModules.RELAXATION_POSITION.get());
     }
-    private static <E extends LivingEntity & ModuleHolder<E> & Sitter<E>> void startRelaxing(E entity) {
+    private static <E extends BaseGnomadEntity<E>> void startRelaxing(E entity) {
         entity.sitModule().setSitting(true);
     }
-    private static <E extends LivingEntity & ModuleHolder<E> & Sitter<E> & SquadMember<E>> void stopRelaxing(E entity) {
+    private static <E extends BaseGnomadEntity<E>> void stopRelaxing(E entity) {
         entity.sitModule().setSitting(false);
         if (BrainUtils.getMemory(entity, ClinkerMemoryModules.ASSIGNED_SQUAD_TASK.get()) instanceof RelaxWithSquadTask relaxTask)
             relaxTask.unassign(entity);

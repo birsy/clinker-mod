@@ -91,6 +91,11 @@ public class ClinkerBlockTagProvider extends BlockTagsProvider {
                 ClinkerBlocks.SALTY_STEM.get()
         );
 
+        this.tag(ClinkerTags.Blocks.OTHERSHORE_ORE_REPLACEABLES).replace(false).add(
+                ClinkerBlocks.BRIMSTONE.get(),
+                ClinkerBlocks.CALC.get()
+        );
+
         // tool stuff
         IntrinsicTagAppender<Block> usesPickaxe = this.tag(BlockTags.MINEABLE_WITH_PICKAXE).replace(false);
         IntrinsicTagAppender<Block> usesShovel = this.tag(BlockTags.MINEABLE_WITH_SHOVEL).replace(false);

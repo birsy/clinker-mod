@@ -2,16 +2,15 @@ package birsy.clinker.common.entity;
 
 import birsy.clinker.client.entity.slabcrab.SlabCrabAnimator;
 import birsy.clinker.client.entity.slabcrab.SlabCrabSkeleton;
+import birsy.clinker.common.entity.ai.behaviors.SetUnbiasedRandomWalkTarget;
 import birsy.clinker.common.entity.ai.behaviors.LocomotorLookAtTarget;
 import foundry.veil.api.client.necromancer.SkeletonParent;
 import foundry.veil.api.client.necromancer.animation.Animator;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -23,7 +22,6 @@ import net.tslat.smartbrainlib.api.core.behaviour.FirstApplicableBehaviour;
 import net.tslat.smartbrainlib.api.core.behaviour.OneRandomBehaviour;
 import net.tslat.smartbrainlib.api.core.behaviour.custom.misc.Idle;
 import net.tslat.smartbrainlib.api.core.behaviour.custom.move.MoveToWalkTarget;
-import net.tslat.smartbrainlib.api.core.behaviour.custom.path.SetRandomWalkTarget;
 import net.tslat.smartbrainlib.api.core.behaviour.custom.target.SetPlayerLookTarget;
 import net.tslat.smartbrainlib.api.core.behaviour.custom.target.SetRandomLookTarget;
 import net.tslat.smartbrainlib.api.core.sensor.ExtendedSensor;
@@ -101,7 +99,7 @@ public class SlabCrabEntity extends GroundLocomotionEntity<SlabCrabEntity> imple
                         new SetRandomLookTarget<>()
                 ),
                 new OneRandomBehaviour<>(
-                        new SetRandomWalkTarget<>(),
+                        new SetUnbiasedRandomWalkTarget<>(),
                         new Idle<>().runFor(mob -> mob.getRandom().nextInt(30, 60))
                 )
         );

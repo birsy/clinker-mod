@@ -133,7 +133,7 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
             minZ = chunkPos.getMinBlockZ();
 
         SynthesizerCache cache = this.synthesizerCacheForChunk(chunk, randomState, chunkPos);
-        WorldFeatureRealizationContext wfrContext = new WorldFeatureRealizationContext(this.getBiomeSource(), chunk, randomState);
+        WorldFeatureRealizationContext wfrContext = new WorldFeatureRealizationContext(this, this.getBiomeSource(), chunk, randomState);
         WorldFeatureGenerationContext wfgContext = new WorldFeatureGenerationContext(wfrContext, chunkPos, cache);
         WorldFeatureSet worldFeatures = ((MetaChunkMapHolder) (Object) randomState).clinker$metaChunkMap()
                 .getWorldFeatures(minX, minZ, wfrContext);
@@ -199,7 +199,7 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
             minZ = chunkPos.getMinBlockZ();
 
         SynthesizerCache cache = synthesizerCacheForChunk(level, randomState, chunkPos);
-        WorldFeatureRealizationContext wfrContext = new WorldFeatureRealizationContext(this.getBiomeSource(), level, randomState);
+        WorldFeatureRealizationContext wfrContext = new WorldFeatureRealizationContext(this, this.getBiomeSource(), level, randomState);
         WorldFeatureGenerationContext wfgContext = new WorldFeatureGenerationContext(wfrContext, chunkPos, cache);
         WorldFeatureSet worldFeatures = ((MetaChunkMapHolder) (Object) randomState).clinker$metaChunkMap()
                 .getWorldFeatures(minX, minZ, wfrContext);
@@ -409,7 +409,7 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
             minZ = chunkPos.getMinBlockZ();
 
         SynthesizerCache cache = this.synthesizerCacheForChunk(chunk, randomState, chunkPos);
-        WorldFeatureRealizationContext wfrContext = new WorldFeatureRealizationContext(this.getBiomeSource(), level, randomState);
+        WorldFeatureRealizationContext wfrContext = new WorldFeatureRealizationContext(this, this.getBiomeSource(), level, randomState);
         WorldFeatureGenerationContext wfgContext = new WorldFeatureGenerationContext(wfrContext, chunkPos, cache);
         WorldFeatureSet worldFeatures = ((MetaChunkMapHolder) (Object) randomState).clinker$metaChunkMap()
                 .getWorldFeatures(minX, minZ, wfrContext);
@@ -418,7 +418,7 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(minX, minY, minZ);
 
         for (ModifiesSurfaceDecoration modifiesSurfaceDecoration : worldFeatures.byCapability(ClinkerWorldFeatureCapabilities.MODIFIES_SURFACE_DECORATION.get())) {
-            modifiesSurfaceDecoration.modifySurfaceDecoration(level, wfgContext);
+            modifiesSurfaceDecoration.modifySurfaceDecoration(level, chunk, wfgContext);
         }
 
         PositionalRandomFactory randomFactory = randomState.getOrCreateRandomFactory(BEDROCK_RANDOM);

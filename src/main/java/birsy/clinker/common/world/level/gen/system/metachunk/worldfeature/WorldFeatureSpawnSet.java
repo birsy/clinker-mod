@@ -18,6 +18,18 @@ public record WorldFeatureSpawnSet(int metaChunkDepth, List<WorldFeatureSpawn> f
 
     public record WorldFeatureSpawn(WorldFeatureType<?> featureType, IntProvider count) {}
 
+
+    // metachunk sizes:
+    // depth  |  size (blocks)
+    //   0         16
+    //   1         32
+    //   2         64
+    //   3         128
+    //   4         256
+    //   5         512
+    //   6         1024
+    //   7         2048
+    //   8         4096
     public static Builder builder(int depth) {
         return new Builder(depth);
     }

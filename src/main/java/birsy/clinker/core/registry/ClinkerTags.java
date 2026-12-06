@@ -20,6 +20,7 @@ public class ClinkerTags {
         public static final TagKey<Block> BRAMBLES = BlockTags.create(Clinker.resource("brambles"));
         public static final TagKey<Block> FOOTPRINTABLE = BlockTags.create(Clinker.resource("footprintable"));
         public static final TagKey<Block> MOGUL_DESTRUCTIBLE = BlockTags.create(Clinker.resource("mogul_destructible"));
+        public static final TagKey<Block> OTHERSHORE_ORE_REPLACEABLES = BlockTags.create(Clinker.resource("othershore_ore_replaceables"));
 
         public static final TagKey<Block> SKIP_COLLISIONS_LUNGWYRM = BlockTags.create(Clinker.resource("skip_collisions_lungwyrm"));
         public static final TagKey<Block> SKIP_COLLISIONS_MOGUL = BlockTags.create(Clinker.resource("skip_collisions_mogul"));
