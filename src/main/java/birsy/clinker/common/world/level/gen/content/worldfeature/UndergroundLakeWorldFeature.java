@@ -72,7 +72,7 @@ public class UndergroundLakeWorldFeature extends CylindricalBoundsWorldFeature i
     @Override
     public void modifyFluidField(CellularFluidField field, WorldFeatureGenerationContext context, DependencyRetriever seaFloorHeightRetriever) {
         int minY = Math.min(this.waterLevel, this.fountainLevel) - 25 - field.cellHeight,
-            maxY = Math.max(this.waterLevel, this.fountainLevel) + field.cellHeight;
+            maxY = Math.max(this.waterLevel, this.fountainLevel) + 20 + field.cellHeight;
 
         for(CellularFluidField.FluidCell cell : ModifiesFluids.cellsBetweenHeights(field, minY, maxY)) {
             double x = cell.centerX, y = cell.centerY, z = cell.centerZ;
@@ -81,17 +81,17 @@ public class UndergroundLakeWorldFeature extends CylindricalBoundsWorldFeature i
             if (horizontalDistance - radius > 0)
                 continue;
 
-            boolean fountainColumn = horizontalDistance - (radius * 0.4) < 0;
+            boolean fountainColumn = (horizontalDistance - (radius * 0.4) < 0) && this.fountainLevel > this.waterLevel;
             int level = fountainColumn ? this.fountainLevel : this.waterLevel;
 
             FluidLevel currentFluidLevel = cell.fluidLevel();
             if (currentFluidLevel.height() > level)
                 continue;
-            if (y > level + 15 || y < this.waterLevel - 25)
+            if (y > level + 20 || y < this.waterLevel - 25)
                 continue;
 
             double surfaceY = seaFloorHeightRetriever.retrieve((int) x, 0, (int) z);
-            if ((!fountainColumn && y > surfaceY - 20) || (fountainColumn && y > surfaceY))
+            if ((!fountainColumn && y > surfaceY - 32) || (fountainColumn && y > surfaceY))
                 continue;
 
             double lakeFloor = Mth.clampedMap(horizontalDistance, 0, radius, this.waterLevel - 20, this.waterLevel - 5);

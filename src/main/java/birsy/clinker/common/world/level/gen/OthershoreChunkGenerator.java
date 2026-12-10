@@ -1,6 +1,7 @@
 package birsy.clinker.common.world.level.gen;
 
 import birsy.clinker.common.world.level.gen.content.synthesizers.OthershoreCaveSynthesizers;
+import birsy.clinker.common.world.level.gen.content.synthesizers.UtilitySynthesizers;
 import birsy.clinker.common.world.level.gen.system.biome.BiomeGenerationInfo;
 import birsy.clinker.common.world.level.gen.system.biome.placement.BiomeCache2d;
 import birsy.clinker.common.world.level.gen.system.biome.placement.BiomeList;
@@ -204,7 +205,7 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
         WorldFeatureSet worldFeatures = ((MetaChunkMapHolder) (Object) randomState).clinker$metaChunkMap()
                 .getWorldFeatures(minX, minZ, wfrContext);
 
-        int fluidCellWidth = 4, fluidCellHeight = 8;
+        int fluidCellWidth = 8, fluidCellHeight = 12;
 
         // the ultimate goal of biome construction will be to create the master Surface Synthesizer...
         int biomeMapPadding = surfaceShapeSystem.getBiomeCachePadding(fluidCellWidth * 2);
@@ -272,7 +273,12 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
             return FluidLevel.EMPTY;
         };
         FluidField fluidField = new BFSBorderFluidField(randomState, level, chunkPos, filler, fluidCellWidth, fluidCellHeight, 1);
-        fluidField.fill(null, seaFloorHeightRetriever, worldFeatures.byCapability(ModifiesFluids.class), wfgContext);
+        fluidField.fill(
+                null,
+                seaFloorHeightRetriever,
+                worldFeatures.byCapability(ModifiesFluids.class),
+                wfgContext
+        );
 
         int medianSurfaceY = (surfaceSynth.minY + surfaceSynth.maxY) / 2;
         Synthesizer caveEntranceMaskSynth = Synthesizer.builder("cave_entrances")
