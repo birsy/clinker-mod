@@ -1,21 +1,17 @@
 package birsy.clinker.common.world.level.gen.content.worldfeature;
 
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeature;
+import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeature;
 
-public abstract class CylindricalBoundsWorldFeature extends WorldFeature {
-    protected final int centerX, centerZ;
+public abstract class CylindricalBoundsWorldFeature<W extends CylindricalBoundsWorldFeature<W,T>, T extends WorldFeature.Type<W,T>>
+        extends WorldFeature<W,T> {
     protected final int radius, sqrRadius, boundsOffset;
 
-    protected CylindricalBoundsWorldFeature(int centerX, int centerZ, int radius, int boundsOffset) {
-        this.centerX = centerX;
-        this.centerZ = centerZ;
+    protected CylindricalBoundsWorldFeature(int depth, int centerX, int centerZ, int radius, int boundsOffset) {
+        super(depth, centerX, 0, centerZ);
         this.radius = radius;
         this.sqrRadius = radius * radius;
         this.boundsOffset = boundsOffset;
     }
-
-    @Override public int getCenterX() { return centerX; }
-    @Override public int getCenterZ() { return centerZ; }
 
     @Override
     public boolean within(int minX, int minZ, int maxX, int maxZ) {

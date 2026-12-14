@@ -1,31 +1,51 @@
 package birsy.clinker.common.world.level.gen.system.metachunk;
 
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.*;
-import birsy.clinker.core.Clinker;
+import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeature;
+import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeaturePlacement;
+import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeaturePlacementContext;
+import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeatureSet;
 import birsy.clinker.core.registry.ClinkerRegistries;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import com.google.common.collect.ImmutableMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.levelgen.PositionalRandomFactory;
 import net.minecraft.world.level.levelgen.RandomState;
 
 import java.util.*;
 import java.util.function.Consumer;
 
-import static birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureType.*;
-
 public class MetaChunkMap {
-    public static final int MAX_DEPTH_EXCLUSIVE = 10;
-    private final ObjectArrayList<WorldFeatureSpawnSet>[] worldFeatureSetsByDepth;
-    private final RandomState randomState;
-    private final PositionalRandomFactory metaChunkRandom;
+    public static final int MAX_DEPTH_EXCLUSIVE = 16;
+    private final int maxUsedDepth;
+    private final ObjectArrayList<WorldFeaturePlacement>[] placementsByDepth;
+    private final ImmutableMap<WorldFeaturePlacement, PositionalRandomFactory> placementRandomFactories;
     private final Cache<Long, MetaChunk>[] metaChunkCache;
 
     public MetaChunkMap(RandomState randomState) {
-        this.randomState = randomState;
-        this.metaChunkRandom = randomState.random.fromHashOf(Clinker.resource("meta_chunk")).forkPositional();
+        int[] maxDepth = {0};
+
+        ImmutableMap.Builder<WorldFeaturePlacement, PositionalRandomFactory> placementRandomFactories =
+                ImmutableMap.builderWithExpectedSize(ClinkerRegistries.WORLD_FEATURE_PLACEMENT_REGISTRY.size());
+
+        this.placementsByDepth = new ObjectArrayList[MAX_DEPTH_EXCLUSIVE];
+        for (int i = 0; i < this.placementsByDepth.length; i++)
+            this.placementsByDepth[i] = new ObjectArrayList<>();
+
+        ClinkerRegistries.WORLD_FEATURE_PLACEMENT_REGISTRY.entrySet().forEach(entry -> {
+            WorldFeaturePlacement placement = entry.getValue();
+            ResourceKey<WorldFeaturePlacement> key = entry.getKey();
+
+            if (placement.depth >= 0 && placement.depth < MAX_DEPTH_EXCLUSIVE) this.placementsByDepth[placement.depth].add(placement);
+            else throw new RuntimeException("world feature placement " + key.location() + " has invalid depth! Must be greater than or equal to 0 and less than " + MAX_DEPTH_EXCLUSIVE);
+
+            maxDepth[0] = Math.max(maxDepth[0], placement.depth);
+            placementRandomFactories.put(placement, randomState.getOrCreateRandomFactory(key.location()));
+        });
+
+        this.maxUsedDepth = maxDepth[0];
+        this.placementRandomFactories = placementRandomFactories.build();
 
         this.metaChunkCache = new Cache[MAX_DEPTH_EXCLUSIVE];
         for (int i = 0; i < this.metaChunkCache.length; i++) {
@@ -34,91 +54,38 @@ public class MetaChunkMap {
                     .executor(Runnable::run)
                     .build();
         }
-
-        // init the world feature array from the registry
-        this.worldFeatureSetsByDepth = new ObjectArrayList[MAX_DEPTH_EXCLUSIVE];
-        for (int i = 0; i < this.worldFeatureSetsByDepth.length; i++)
-            this.worldFeatureSetsByDepth[i] = new ObjectArrayList<>();
-        ClinkerRegistries.WORLD_FEATURE_SPAWN_SET_REGISTRY.stream().forEach((featureSet) -> {
-            if (featureSet.metaChunkDepth() < MAX_DEPTH_EXCLUSIVE - 1)
-                this.worldFeatureSetsByDepth[featureSet.metaChunkDepth()].add(featureSet);
-        });
     }
 
-    int getMetaChunkSizeForDepth(int depth) {
-        return 16 << depth;
-    }
-
-    MetaChunk getMetaChunk(int depth, int blockX, int blockZ, WorldFeatureRealizationContext ctx) {
-        int size = getMetaChunkSizeForDepth(depth);
-        int metaChunkX = Math.floorDiv(blockX, size), metaChunkZ = Math.floorDiv(blockZ, size);
-        long key = MetaChunk.asLong(metaChunkX, metaChunkZ);
-
-        return metaChunkCache[depth].get(key, (k) -> {
-            int minX = metaChunkX * size, maxX = minX + size - 1;
-            int minZ = metaChunkZ * size, maxZ = minZ + size - 1;
-
-            Set<WorldFeatureInstance<?>> worldFeaturesInChunk = new HashSet<>(16);
-            Consumer<WorldFeatureInstance<?>> collector = worldFeaturesInChunk::add;
-            // generate "parents"
-            if (depth < MAX_DEPTH_EXCLUSIVE - 1) {
-                int parentSize = getMetaChunkSizeForDepth(depth + 1);
-                for (int xOffset = -1; xOffset <= 1; xOffset++) {
-                    for (int zOffset = -1; zOffset <= 1; zOffset++) {
-                        MetaChunk parent = getMetaChunk(
-                                depth + 1,
-                                (Math.floorDiv(blockX, parentSize) + xOffset) * parentSize,
-                                (Math.floorDiv(blockZ, parentSize) + zOffset) * parentSize,
-                                ctx
-                        );
-
-                        // propagate features "downward" to "child"
-                        for (WorldFeatureInstance<?> instance : parent.worldFeatures) {
-                            if (instance.within(minX, minZ, maxX, maxZ)) {
-                                worldFeaturesInChunk.add(instance);
-                                instance.feature().collectChildFeatures(depth, collector);
-                            }
-                        }
-                    }
-                }
-            }
-            generateWorldFeatures(depth, minX, minZ, maxX, maxZ, collector, ctx);
-
-            return new MetaChunk(worldFeaturesInChunk, size, depth, metaChunkX, metaChunkZ);
-        });
-    }
-
-    void generateWorldFeatures(int depth, int minX, int minZ, int maxX, int maxZ, Consumer<WorldFeatureInstance<?>> collector, WorldFeatureRealizationContext ctx) {
-        if (depth <= 0) return;
-        RandomSource random = metaChunkRandom.at(minX, depth, minZ);
-
-        List<WorldFeatureInstance<?>> spawnSetFeatures = new ArrayList<>(16);
-
-        for (WorldFeatureSpawnSet spawnSet : this.worldFeatureSetsByDepth[depth]) {
-            for (WorldFeatureSpawnSet.WorldFeatureSpawn featureSpawn : spawnSet.features()) {
-                int count = featureSpawn.count().sample(random);
-                NEXT_FEATURE:
-                for (int i = 0; i < count; i++) {
-                    Optional<? extends WorldFeatureType.WorldFeatureInstance<?>> maybeRealizedFeature =
-                            featureSpawn.featureType().realize(minX, minZ, maxX, maxZ, depth, random, ctx);
-                    if (maybeRealizedFeature.isEmpty()) continue;
-
-                    WorldFeatureInstance<?> featureInstance = maybeRealizedFeature.get();
-
-                    int x = featureInstance.centerX(), z = featureInstance.centerZ();
-                    for (WorldFeatureInstance<?> otherFeature : spawnSetFeatures) {
-                        double distance = Mth.length(x - otherFeature.centerX(), z - otherFeature.centerZ());
-                        if (distance < featureInstance.type().separationRadius() + otherFeature.type().separationRadius()) continue NEXT_FEATURE;
-                    }
-                    spawnSetFeatures.add(featureInstance);
-                    collector.accept(featureInstance);
-                }
-            }
-            spawnSetFeatures.clear();
+    void generateWorldFeatures(MetaChunkPos pos, WorldFeaturePlacementContext ctx, Consumer<WorldFeature<?,?>> collector) {
+        List<WorldFeaturePlacement> placements = this.placementsByDepth[pos.depth()];
+        for (WorldFeaturePlacement placement : placements) {
+            placement.place(pos, placementRandomFactories.get(placement), ctx, collector);
         }
     }
 
-    public WorldFeatureSet getWorldFeatures(int blockX, int blockZ, WorldFeatureRealizationContext ctx) {
-        return getMetaChunk(0, blockX, blockZ, ctx).compiledWorldFeatures.get();
+    public MetaChunk getOrCreateMetaChunk(int metaChunkX, int metaChunkZ, int depth, WorldFeaturePlacementContext ctx) {
+        return metaChunkCache[depth].get(MetaChunkPos.key(metaChunkX, metaChunkZ, depth), k -> {
+            MetaChunkPos pos = new MetaChunkPos(metaChunkX, metaChunkZ, depth);
+            Set<WorldFeature<?,?>> features = new HashSet<>(16);
+
+            if (pos.depth() < maxUsedDepth) {
+                int parentX = Math.floorDiv(pos.x(), 2),
+                    parentZ = Math.floorDiv(pos.z(), 2);
+                for (int dX = -1; dX <= 1; dX++) {
+                    for (int dZ = -1; dZ <= 1; dZ++) {
+                        MetaChunk parent = getOrCreateMetaChunk(parentX + dX, parentZ + dZ, pos.depth() + 1, ctx);
+                        for (WorldFeature<?,?> feature : parent.worldFeatures)
+                            if (feature.within(pos.minX(), pos.minZ(), pos.maxX(), pos.maxZ())) features.add(feature);
+                    }
+                }
+            }
+            generateWorldFeatures(pos, ctx, features::add);
+            return new MetaChunk(pos, features);
+        });
+    }
+
+    public WorldFeatureSet getWorldFeatures(int blockX, int blockZ, WorldFeaturePlacementContext ctx) {
+        return getOrCreateMetaChunk(MetaChunkPos.toMetaChunkCoord(blockX, 0), MetaChunkPos.toMetaChunkCoord(blockZ, 0), 0, ctx)
+                .compiledWorldFeatures.get();
     }
 }

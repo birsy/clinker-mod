@@ -1,13 +1,10 @@
-package birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.capabilities;
+package birsy.clinker.common.world.level.gen.system.worldfeature.capabilities;
 
 import birsy.clinker.common.world.level.gen.system.fluid.CellularFluidField;
-import birsy.clinker.common.world.level.gen.system.fluid.FluidLevel;
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureGenerationContext;
+import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeatureGenerationContext;
 import birsy.clinker.common.world.level.gen.system.sampling.synthesizer.DependencyRetriever;
-import net.minecraft.util.Mth;
 
 import java.util.Iterator;
-import java.util.NoSuchElementException;
 
 public interface ModifiesFluids extends WorldFeatureCapability {
     void modifyFluidField(CellularFluidField field, WorldFeatureGenerationContext context, DependencyRetriever seaFloorHeightRetriever);

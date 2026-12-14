@@ -1,7 +1,7 @@
-package birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.capabilities;
+package birsy.clinker.common.world.level.gen.system.worldfeature.capabilities;
 
 import birsy.clinker.common.world.level.gen.system.biome.placement.BiomeCache2d;
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureGenerationContext;
+import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeatureGenerationContext;
 import net.minecraft.world.level.chunk.ChunkAccess;
 
 public interface ModifiesBiome extends WorldFeatureCapability {

@@ -1,6 +1,5 @@
 package birsy.clinker.core;
 
-import birsy.clinker.client.resource.localization.LongStringLocalizationReloader;
 import birsy.clinker.client.render.GUIRenderer;
 import birsy.clinker.client.gui.AlchemyBundleGUIRenderer;
 import birsy.clinker.client.render.debug.ClinkerDebugRenderers;
@@ -25,7 +24,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -69,7 +67,7 @@ public class Clinker {
         ClinkerProtoBiomes.PROTO_BIOMES.register(modEventBus);
         ClinkerWorldFeatureCapabilities.WORLD_FEATURE_CAPABILITIES.register(modEventBus);
         ClinkerWorldFeatures.Types.WORLD_FEATURE_TYPES.register(modEventBus);
-        ClinkerWorldFeatures.Spawns.WORLD_FEATURE_SPAWNS.register(modEventBus);
+        ClinkerWorldFeatures.Spawns.WORLD_FEATURE_PLACEMENTS.register(modEventBus);
         ClinkerStructures.Types.STRUCTURE_TYPES.register(modEventBus);
         ClinkerStructures.Pieces.STRUCTURE_PIECES.register(modEventBus);
 

@@ -6,11 +6,12 @@ import birsy.clinker.common.world.level.gen.content.synthesizers.UtilitySynthesi
 import birsy.clinker.common.world.level.gen.system.biome.BiomeGenerationInfo;
 import birsy.clinker.common.world.level.gen.system.fluid.CellularFluidField;
 import birsy.clinker.common.world.level.gen.system.fluid.FluidLevel;
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureGenerationContext;
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureRealizationContext;
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.capabilities.ModifiesCaveSynthesizer;
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.capabilities.ModifiesFluids;
-import birsy.clinker.common.world.level.gen.system.sampling.field.InterpolatingField;
+import birsy.clinker.common.world.level.gen.system.metachunk.MetaChunkPos;
+import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeature;
+import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeatureGenerationContext;
+import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeaturePlacementContext;
+import birsy.clinker.common.world.level.gen.system.worldfeature.capabilities.ModifiesCaveSynthesizer;
+import birsy.clinker.common.world.level.gen.system.worldfeature.capabilities.ModifiesFluids;
 import birsy.clinker.common.world.level.gen.system.sampling.field.InterpolatingFieldResolution;
 import birsy.clinker.common.world.level.gen.system.sampling.noise.FNLNoiseProvider;
 import birsy.clinker.common.world.level.gen.system.sampling.noise.NoiseProvider;
@@ -18,9 +19,8 @@ import birsy.clinker.common.world.level.gen.system.sampling.noise.VoronoiNoisePr
 import birsy.clinker.common.world.level.gen.system.sampling.synthesizer.DependencyRetriever;
 import birsy.clinker.common.world.level.gen.system.sampling.synthesizer.Synthesizer;
 import birsy.clinker.common.world.level.gen.system.sampling.synthesizer.SynthesizerContext;
-import birsy.clinker.core.Clinker;
+import birsy.clinker.core.registry.worldgen.ClinkerWorldFeatures;
 import birsy.clinker.core.util.MathUtils;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.util.Mth;
@@ -28,29 +28,13 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 
-import javax.annotation.Nullable;
 import java.util.Optional;
 
-public class CrackleCaveWorldFeature extends CylindricalBoundsWorldFeature implements ModifiesCaveSynthesizer, ModifiesFluids {
+public class CrackleCaveWorldFeature extends CylindricalBoundsWorldFeature<CrackleCaveWorldFeature, CrackleCaveWorldFeature.Type> implements ModifiesCaveSynthesizer, ModifiesFluids {
     final int height;
-    protected CrackleCaveWorldFeature(int centerX, int centerZ, int radius, int height) {
-        super(centerX, centerZ, radius, 24);
+    protected CrackleCaveWorldFeature(int depth, int centerX, int centerZ, int radius, int height) {
+        super(depth, centerX, centerZ, radius, 24);
         this.height = height;
-    }
-
-    public static Optional<CrackleCaveWorldFeature> realize(@Nullable BlockPos center, int minX, int minZ, int maxX, int maxZ, int metaChunkDepth, RandomSource randomSource, WorldFeatureRealizationContext ctx) {
-        int centerX, centerZ;
-        if (center != null) {
-            centerX = center.getX(); centerZ = center.getZ();
-        } else {
-            centerX = randomSource.nextIntBetweenInclusive(minX, maxX);
-            centerZ = randomSource.nextIntBetweenInclusive(minZ, maxZ);
-        }
-        Holder<Biome> biome = ctx.biomeSource().getSurfaceBiome(QuartPos.fromBlock(centerX), QuartPos.fromBlock(centerZ));
-        BiomeGenerationInfo generationInfo = BiomeGenerationInfo.fromBiome(biome);
-        int height = randomSource.nextIntBetweenInclusive(0, generationInfo.shaper().baseHeight + 16);
-        int radius = (int) randomSource.triangle(100, 20);
-        return Optional.of(new CrackleCaveWorldFeature(centerX, centerZ, radius, height));
     }
 
     protected static final NoiseProvider CELL_NOISE = VoronoiNoiseProvider.create("cave_crackle_cells", 1, 2),
@@ -154,6 +138,26 @@ public class CrackleCaveWorldFeature extends CylindricalBoundsWorldFeature imple
             if (cellDist - 12 > 0) continue;
 
             field.setCellFluidLevel(cell, fluid);
+        }
+    }
+
+    @Override
+    public Type type() {
+        return ClinkerWorldFeatures.Types.CRACKLE_CAVE.get();
+    }
+
+    public static class Type extends WorldFeature.Type<CrackleCaveWorldFeature, Type> {
+        public Type(int priority) {
+            super(priority);
+        }
+
+        @Override
+        public Optional<CrackleCaveWorldFeature> create(int centerX, int centerZ, MetaChunkPos metaChunk, RandomSource random, WorldFeaturePlacementContext ctx) {
+            Holder<Biome> biome = ctx.biomeSource().getSurfaceBiome(QuartPos.fromBlock(centerX), QuartPos.fromBlock(centerZ));
+            BiomeGenerationInfo generationInfo = BiomeGenerationInfo.fromBiome(biome);
+            int height = random.nextIntBetweenInclusive(0, generationInfo.shaper().baseHeight + 16);
+            int radius = (int) random.triangle(100, 20);
+            return Optional.of(new CrackleCaveWorldFeature(metaChunk.depth(), centerX, centerZ, radius, height));
         }
     }
 }

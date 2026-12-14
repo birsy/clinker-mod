@@ -2,9 +2,9 @@ package birsy.clinker.common.world.level.gen.system.surface.shape;
 
 import birsy.clinker.common.world.level.gen.system.biome.BiomeGenerationInfo;
 import birsy.clinker.common.world.level.gen.system.biome.placement.BiomeCache2d;
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureGenerationContext;
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureSet;
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.capabilities.ModifiesSurfaceSynthesizer;
+import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeatureGenerationContext;
+import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeatureSet;
+import birsy.clinker.common.world.level.gen.system.worldfeature.capabilities.ModifiesSurfaceSynthesizer;
 import birsy.clinker.common.world.level.gen.system.sampling.field.InterpolatingFieldResolution;
 import birsy.clinker.common.world.level.gen.system.sampling.noise.FNLNoiseProvider;
 import birsy.clinker.common.world.level.gen.system.sampling.synthesizer.Synthesizer;

@@ -1,6 +1,6 @@
-package birsy.clinker.common.world.level.gen.system.metachunk.worldfeature;
+package birsy.clinker.common.world.level.gen.system.worldfeature;
 
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.capabilities.WorldFeatureCapability;
+import birsy.clinker.common.world.level.gen.system.worldfeature.capabilities.WorldFeatureCapability;
 import birsy.clinker.core.registry.ClinkerRegistries;
 import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -24,12 +24,16 @@ public class WorldFeatureSet {
 
     final Map<Class<? extends WorldFeatureCapability>, ObjectArrayList<WorldFeature>> byCapability;
 
-    public WorldFeatureSet(Collection<WorldFeatureType.WorldFeatureInstance<?>> worldFeatures) {
+    public WorldFeatureSet(Collection<WorldFeature<?,?>> worldFeatures) {
         this.byCapability = new Object2ObjectArrayMap<>(ClinkerRegistries.WORLD_FEATURE_CAPABILITY_REGISTRY.size());
         worldFeatures.stream()
-                .sorted(Comparator.comparingInt(worldFeature -> worldFeature.type().priority()))
-                .map(WorldFeatureType.WorldFeatureInstance::feature)
-                .forEachOrdered(
+                .sorted(Comparator.<WorldFeature<?,?>>comparingInt(f -> f.type().priority)
+                        .thenComparing(f -> ClinkerRegistries.WORLD_FEATURE_REGISTRY.getKey(f.type()))
+                        .thenComparingInt(f -> f.depth)
+                        .thenComparingInt(f -> f.centerX)
+                        .thenComparingInt(f -> f.centerZ)
+                        .thenComparingInt(f -> f.centerY)
+                ).forEachOrdered(
                     worldFeature -> {
                         Class<? extends WorldFeature> worldFeatureClass = worldFeature.getClass();
                         Set<Class<? extends WorldFeatureCapability>> capabilitiesForFeature = CAPABILITY_CACHE.get(worldFeatureClass);

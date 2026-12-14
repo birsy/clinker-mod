@@ -1,13 +1,14 @@
 package birsy.clinker.common.world.level.gen.content.worldfeature;
 
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureGenerationContext;
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureType;
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.capabilities.ModifiesSurfaceDecoration;
+import birsy.clinker.common.world.level.gen.system.metachunk.MetaChunkPos;
+import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeature;
+import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeatureGenerationContext;
+import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeaturePlacementContext;
+import birsy.clinker.common.world.level.gen.system.worldfeature.capabilities.ModifiesSurfaceDecoration;
 import birsy.clinker.common.world.level.gen.system.sampling.field.InterpolatingFieldResolution;
 import birsy.clinker.common.world.level.gen.system.sampling.noise.FNLNoiseProvider;
 import birsy.clinker.common.world.level.gen.system.sampling.synthesizer.DependencyRetriever;
 import birsy.clinker.common.world.level.gen.system.sampling.synthesizer.Synthesizer;
-import birsy.clinker.core.Clinker;
 import birsy.clinker.core.registry.ClinkerTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -16,7 +17,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -27,37 +27,21 @@ import net.minecraft.world.level.levelgen.heightproviders.HeightProvider;
 import java.util.Optional;
 import java.util.function.Supplier;
 
-public class OreVeinWorldFeature extends CylindricalBoundsWorldFeature implements ModifiesSurfaceDecoration {
+public class OreVeinWorldFeature extends CylindricalBoundsWorldFeature<OreVeinWorldFeature, OreVeinWorldFeature.Type> implements ModifiesSurfaceDecoration {
+    final Supplier<OreVeinWorldFeature.Type> type;
     final Configuration configuration;
     final int minY, maxY;
 
-    protected OreVeinWorldFeature(int centerX, int centerZ,
-                                  int minY, int maxY, int radius,
-                                  Configuration configuration) {
-        super(centerX, centerZ, radius, 0);
+    protected OreVeinWorldFeature(Supplier<OreVeinWorldFeature.Type> type,
+                                  Configuration configuration,
+                                  int depth,
+                                  int centerX, int centerZ,
+                                  int minY, int maxY, int radius) {
+        super(depth, centerX, centerZ, radius, 0);
+        this.type = type;
+        this.configuration = configuration;
         this.minY = minY;
         this.maxY = maxY;
-        this.configuration = configuration;
-    }
-
-    public static WorldFeatureType.WorldFeatureFactory<OreVeinWorldFeature> factory(Configuration configuration) {
-        return (center, minX, minZ, maxX, maxZ, metaChunkDepth, randomSource, ctx) -> {
-            int centerX, centerZ;
-            if (center != null) {
-                centerX = center.getX(); centerZ = center.getZ();
-            } else {
-                centerX = randomSource.nextIntBetweenInclusive(minX, maxX);
-                centerZ = randomSource.nextIntBetweenInclusive(minZ, maxZ);
-            }
-            int xzRadius = configuration.horizontalRadius().sample(randomSource);
-            WorldGenerationContext heightResolutionContext = new WorldGenerationContext(ctx.chunkGenerator(), ctx.heightAccessor());
-            int y = configuration.centerY().sample(randomSource, heightResolutionContext),
-                yRadius = configuration.verticalRadius().sample(randomSource);
-            int minY = Math.max(configuration.minY().resolveY(heightResolutionContext), y - yRadius),
-                maxY = Math.min(configuration.maxY().resolveY(heightResolutionContext), y + yRadius);
-            if (minY >= maxY) return Optional.empty();
-            return Optional.of(new OreVeinWorldFeature(centerX, centerZ, minY, maxY, xzRadius, configuration));
-        };
     }
 
     protected static final float ORE_VEIN_NOISE_FREQUENCY = 1 / 48.0F;
@@ -135,4 +119,30 @@ public class OreVeinWorldFeature extends CylindricalBoundsWorldFeature implement
     public record Configuration(Supplier<BlockState> ore, Supplier<BlockState> core,
                                 IntProvider horizontalRadius, HeightProvider centerY, IntProvider verticalRadius,
                                 VerticalAnchor minY, VerticalAnchor maxY, float veinThickness) {}
+
+    @Override
+    public OreVeinWorldFeature.Type type() {
+        return type.get();
+    }
+
+    public static class Type extends WorldFeature.Type<OreVeinWorldFeature, OreVeinWorldFeature.Type> {
+        final Configuration configuration;
+
+        public Type(int priority, Configuration configuration) {
+            super(priority);
+            this.configuration = configuration;
+        }
+
+        @Override
+        public Optional<OreVeinWorldFeature> create(int centerX, int centerZ, MetaChunkPos metaChunk, RandomSource random, WorldFeaturePlacementContext ctx) {
+            int xzRadius = configuration.horizontalRadius().sample(random);
+            WorldGenerationContext heightResolutionContext = new WorldGenerationContext(ctx.chunkGenerator(), ctx.heightAccessor());
+            int y = configuration.centerY().sample(random, heightResolutionContext),
+                yRadius = configuration.verticalRadius().sample(random);
+            int minY = Math.max(configuration.minY().resolveY(heightResolutionContext), y - yRadius),
+                maxY = Math.min(configuration.maxY().resolveY(heightResolutionContext), y + yRadius);
+            if (minY >= maxY) return Optional.empty();
+            return Optional.of(new OreVeinWorldFeature(() -> this, configuration, metaChunk.depth(), centerX, centerZ, minY, maxY, xzRadius));
+        }
+    }
 }

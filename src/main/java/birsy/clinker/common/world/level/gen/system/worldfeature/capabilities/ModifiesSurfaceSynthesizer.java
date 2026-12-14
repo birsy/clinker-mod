@@ -1,6 +1,6 @@
-package birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.capabilities;
+package birsy.clinker.common.world.level.gen.system.worldfeature.capabilities;
 
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureGenerationContext;
+import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeatureGenerationContext;
 import birsy.clinker.common.world.level.gen.system.sampling.synthesizer.Synthesizer;
 
 public interface ModifiesSurfaceSynthesizer extends WorldFeatureCapability {

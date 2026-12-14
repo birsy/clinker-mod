@@ -3,11 +3,13 @@ package birsy.clinker.common.world.level.gen.content.worldfeature;
 import birsy.clinker.common.world.level.gen.system.biome.BiomeGenerationInfo;
 import birsy.clinker.common.world.level.gen.system.fluid.CellularFluidField;
 import birsy.clinker.common.world.level.gen.system.fluid.FluidLevel;
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureGenerationContext;
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureRealizationContext;
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.capabilities.ModifiesFluids;
+import birsy.clinker.common.world.level.gen.system.metachunk.MetaChunkPos;
+import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeature;
+import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeatureGenerationContext;
+import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeaturePlacementContext;
+import birsy.clinker.common.world.level.gen.system.worldfeature.capabilities.ModifiesFluids;
 import birsy.clinker.common.world.level.gen.system.sampling.synthesizer.DependencyRetriever;
-import net.minecraft.core.BlockPos;
+import birsy.clinker.core.registry.worldgen.ClinkerWorldFeatures;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.util.Mth;
@@ -16,57 +18,17 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
-import javax.annotation.Nullable;
 import java.util.Optional;
 
-public class UndergroundLakeWorldFeature extends CylindricalBoundsWorldFeature implements ModifiesFluids {
+public class UndergroundLakeWorldFeature extends CylindricalBoundsWorldFeature<UndergroundLakeWorldFeature, UndergroundLakeWorldFeature.Type> implements ModifiesFluids {
     final int waterLevel, fountainLevel;
     final BlockState fluid;
 
-    public UndergroundLakeWorldFeature(int centerX, int centerZ, int radius, int waterLevel, int fountainLevel, BlockState fluid) {
-        super(centerX, centerZ, radius, 8);
+    public UndergroundLakeWorldFeature(int depth, int centerX, int centerZ, int radius, int waterLevel, int fountainLevel, BlockState fluid) {
+        super(depth, centerX, centerZ, radius, 8);
         this.waterLevel = waterLevel;
         this.fountainLevel = fountainLevel;
         this.fluid = fluid;
-    }
-
-    public static Optional<UndergroundLakeWorldFeature> realize(@Nullable BlockPos center, int minX, int minZ, int maxX, int maxZ, int metaChunkDepth, RandomSource randomSource, WorldFeatureRealizationContext ctx) {
-        int centerX, centerZ;
-        if (center != null) {
-            centerX = center.getX();
-            centerZ = center.getZ();
-        } else {
-            centerX = randomSource.nextIntBetweenInclusive(minX, maxX);
-            centerZ = randomSource.nextIntBetweenInclusive(minZ, maxZ);
-        }
-
-        Holder<Biome> biome = ctx.biomeSource().getSurfaceBiome(QuartPos.fromBlock(centerX), QuartPos.fromBlock(centerZ));
-        BiomeGenerationInfo generationInfo = BiomeGenerationInfo.fromBiome(biome);
-        int biomeHeight = generationInfo.shaper().baseHeight - 20;
-        int biomeSeaLevel = generationInfo.seaLevel();
-
-        int radius = (int) randomSource.triangle(40, 20);
-        int waterLevel = randomSource.nextInt(4, Math.max(5, biomeHeight));
-        // todo: replace with weighted list
-        BlockState fluid = randomSource.nextInt(3) != 0 ? Blocks.WATER.defaultBlockState() : Blocks.LAVA.defaultBlockState();
-
-        // if we're close to the surface and the sea level is close to the base height, then this is a "fountain"
-        // fountains are wedding-cake shaped "lakes" that connect surface lakes to underground lakes.
-        // like so:
-        //
-        // ------------ sea level ------------
-        //           water
-        // ########\       /##################
-        //         #       #         caves
-        //         #       #        are here
-        //   #-----#       #-----#
-        //   #\                 /#
-        //    \#\             /#/
-        //      \#############/
-        boolean fountain = biomeSeaLevel > waterLevel &&
-                Math.abs(biomeSeaLevel - biomeHeight) < 12 &&
-                generationInfo.seaBlock().get() == fluid;
-        return Optional.of(new UndergroundLakeWorldFeature(centerX, centerZ, radius, waterLevel, fountain ? biomeSeaLevel : waterLevel, fluid));
     }
 
     @Override
@@ -99,6 +61,48 @@ public class UndergroundLakeWorldFeature extends CylindricalBoundsWorldFeature i
                 continue;
 
             field.setCellFluidLevel(cell, new FluidLevel(level, this.fluid));
+        }
+    }
+
+    @Override
+    public UndergroundLakeWorldFeature.Type type() {
+        return ClinkerWorldFeatures.Types.UNDERGROUND_LAKE.get();
+    }
+
+    public static class Type extends WorldFeature.Type<UndergroundLakeWorldFeature, UndergroundLakeWorldFeature.Type> {
+        public Type(int priority) {
+            super(priority);
+        }
+
+        @Override
+        public Optional<UndergroundLakeWorldFeature> create(int centerX, int centerZ, MetaChunkPos metaChunk, RandomSource random, WorldFeaturePlacementContext ctx) {
+            Holder<Biome> biome = ctx.biomeSource().getSurfaceBiome(QuartPos.fromBlock(centerX), QuartPos.fromBlock(centerZ));
+            BiomeGenerationInfo generationInfo = BiomeGenerationInfo.fromBiome(biome);
+            int biomeHeight = generationInfo.shaper().baseHeight - 20;
+            int biomeSeaLevel = generationInfo.seaLevel();
+
+            int radius = (int) random.triangle(40, 20);
+            int waterLevel = random.nextInt(4, Math.max(5, biomeHeight));
+            // todo: replace with weighted list
+            BlockState fluid = random.nextInt(3) != 0 ? Blocks.WATER.defaultBlockState() : Blocks.LAVA.defaultBlockState();
+
+            // if we're close to the surface and the sea level is close to the base height, then this is a "fountain"
+            // fountains are wedding-cake shaped "lakes" that connect surface lakes to underground lakes.
+            // like so:
+            //
+            // ------------ sea level ------------
+            //           water
+            // ########\       /##################
+            //         #       #         caves
+            //         #       #        are here
+            //   #-----#       #-----#
+            //   #\                 /#
+            //    \#\             /#/
+            //      \#############/
+            boolean fountain = biomeSeaLevel > waterLevel &&
+                    Math.abs(biomeSeaLevel - biomeHeight) < 12 &&
+                    generationInfo.seaBlock().get() == fluid;
+            return Optional.of(new UndergroundLakeWorldFeature(metaChunk.depth(), centerX, centerZ, radius, waterLevel, fountain ? biomeSeaLevel : waterLevel, fluid));
         }
     }
 }

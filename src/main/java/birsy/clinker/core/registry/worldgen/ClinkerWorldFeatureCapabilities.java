@@ -1,6 +1,6 @@
 package birsy.clinker.core.registry.worldgen;
 
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.capabilities.*;
+import birsy.clinker.common.world.level.gen.system.worldfeature.capabilities.*;
 import birsy.clinker.core.Clinker;
 import birsy.clinker.core.registry.ClinkerRegistries;
 import net.neoforged.neoforge.registries.DeferredRegister;

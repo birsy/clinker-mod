@@ -1,13 +1,13 @@
 package birsy.clinker.common.world.level.gen.content.worldfeature;
 
 import birsy.clinker.common.world.level.gen.system.biome.placement.BiomeCache2d;
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureGenerationContext;
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.capabilities.ModifiesBiome;
+import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeature;
+import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeatureGenerationContext;
+import birsy.clinker.common.world.level.gen.system.worldfeature.capabilities.ModifiesBiome;
 import birsy.clinker.common.world.level.gen.system.sampling.field.InterpolatingField;
 import birsy.clinker.common.world.level.gen.system.sampling.field.InterpolatingFieldResolution;
 import birsy.clinker.common.world.level.gen.system.sampling.noise.FNLNoiseProvider;
 import birsy.clinker.common.world.level.gen.system.sampling.synthesizer.Synthesizer;
-import birsy.clinker.core.Clinker;
 import birsy.clinker.core.registry.ClinkerTags;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
@@ -19,7 +19,8 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainer;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
-public abstract class CaveBiomeWorldFeature extends CylindricalBoundsWorldFeature implements ModifiesBiome {
+public abstract class CaveBiomeWorldFeature<W extends CaveBiomeWorldFeature<W,T>, T extends WorldFeature.Type<W,T>>
+        extends CylindricalBoundsWorldFeature<W,T> implements ModifiesBiome {
     protected static final int XZ_NOISE_OFFSET = 30, Y_NOISE_OFFSET = 10;
     protected static final Synthesizer
             BIOME_OFFSET_X = Synthesizer.builder("biome_offset_x")
@@ -31,15 +32,15 @@ public abstract class CaveBiomeWorldFeature extends CylindricalBoundsWorldFeatur
             BIOME_OFFSET_Y = Synthesizer.builder("biome_offset_y")
                     .withNoises(FNLNoiseProvider.create("biome_offset_y", 1 / 50F, 3))
                     .build(InterpolatingFieldResolution.COARSE_2D, ctx -> ctx.noise(0).sample(ctx.x(), ctx.z()) * Y_NOISE_OFFSET);
+    final ResourceKey<Biome> biome;
     final int minHeight, maxHeight;
 
-    public CaveBiomeWorldFeature(int centerX, int centerZ, int minHeight, int maxHeight, int radius) {
-        super(centerX, centerZ, radius, XZ_NOISE_OFFSET);
+    public CaveBiomeWorldFeature(ResourceKey<Biome> biome, int depth, int centerX, int centerZ, int minHeight, int maxHeight, int radius) {
+        super(depth, centerX, centerZ, radius, XZ_NOISE_OFFSET);
         this.minHeight = minHeight;
         this.maxHeight = maxHeight;
+        this.biome = biome;
     }
-
-    public abstract ResourceKey<Biome> biome();
 
     @Override
     public void modifyBiomes(ChunkAccess chunk, BiomeCache2d surfaceBiomeCache, WorldFeatureGenerationContext context) {
@@ -48,7 +49,7 @@ public abstract class CaveBiomeWorldFeature extends CylindricalBoundsWorldFeatur
         int sectionStart = Math.max(chunk.getMinSection(), Math.floorDiv(minHeight - Y_NOISE_OFFSET, SectionPos.SECTION_SIZE)),
             sectionEnd = Math.min(chunk.getMaxSection() - 1, Math.floorDiv(maxHeight + Y_NOISE_OFFSET, SectionPos.SECTION_SIZE));
 
-        Holder<Biome> biome = ServerLifecycleHooks.getCurrentServer().registryAccess().holderOrThrow(this.biome());
+        Holder<Biome> biome = ServerLifecycleHooks.getCurrentServer().registryAccess().holderOrThrow(this.biome);
 
         InterpolatingField xNoiseField = context.cache().sampleThisChunk(BIOME_OFFSET_X, 0),
                 zNoiseField = context.cache().sampleThisChunk(BIOME_OFFSET_Z, 0),

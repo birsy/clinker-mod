@@ -1,7 +1,6 @@
 package birsy.clinker.common.world.level.gen;
 
 import birsy.clinker.common.world.level.gen.content.synthesizers.OthershoreCaveSynthesizers;
-import birsy.clinker.common.world.level.gen.content.synthesizers.UtilitySynthesizers;
 import birsy.clinker.common.world.level.gen.system.biome.BiomeGenerationInfo;
 import birsy.clinker.common.world.level.gen.system.biome.placement.BiomeCache2d;
 import birsy.clinker.common.world.level.gen.system.biome.placement.BiomeList;
@@ -9,8 +8,7 @@ import birsy.clinker.common.world.level.gen.system.fluid.BFSBorderFluidField;
 import birsy.clinker.common.world.level.gen.system.fluid.FluidField;
 import birsy.clinker.common.world.level.gen.system.fluid.FluidFieldFiller;
 import birsy.clinker.common.world.level.gen.system.fluid.FluidLevel;
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureRealizationContext;
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.capabilities.*;
+import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeaturePlacementContext;
 import birsy.clinker.common.world.level.gen.system.sampling.noise.FNLNoiseProvider;
 import birsy.clinker.common.world.level.gen.system.sampling.noise.NoiseSampler;
 import birsy.clinker.common.world.level.gen.system.sampling.synthesizer.DependencyRetriever;
@@ -19,9 +17,10 @@ import birsy.clinker.common.world.level.gen.system.sampling.synthesizer.Synthesi
 import birsy.clinker.common.world.level.gen.system.surface.decoration.SurfaceDecorationSystem;
 import birsy.clinker.common.world.level.gen.system.sampling.field.*;
 import birsy.clinker.common.world.level.gen.system.metachunk.MetaChunkMapHolder;
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureGenerationContext;
-import birsy.clinker.common.world.level.gen.system.metachunk.worldfeature.WorldFeatureSet;
+import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeatureGenerationContext;
+import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeatureSet;
 import birsy.clinker.common.world.level.gen.system.surface.shape.SurfaceShapeSystem;
+import birsy.clinker.common.world.level.gen.system.worldfeature.capabilities.*;
 import birsy.clinker.core.Clinker;
 import birsy.clinker.core.registry.ClinkerBlocks;
 import birsy.clinker.core.registry.worldgen.ClinkerWorldFeatureCapabilities;
@@ -134,7 +133,7 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
             minZ = chunkPos.getMinBlockZ();
 
         SynthesizerCache cache = this.synthesizerCacheForChunk(chunk, randomState, chunkPos);
-        WorldFeatureRealizationContext wfrContext = new WorldFeatureRealizationContext(this, this.getBiomeSource(), chunk, randomState);
+        WorldFeaturePlacementContext wfrContext = new WorldFeaturePlacementContext(this, this.getBiomeSource(), chunk, randomState);
         WorldFeatureGenerationContext wfgContext = new WorldFeatureGenerationContext(wfrContext, chunkPos, cache);
         WorldFeatureSet worldFeatures = ((MetaChunkMapHolder) (Object) randomState).clinker$metaChunkMap()
                 .getWorldFeatures(minX, minZ, wfrContext);
@@ -200,7 +199,7 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
             minZ = chunkPos.getMinBlockZ();
 
         SynthesizerCache cache = synthesizerCacheForChunk(level, randomState, chunkPos);
-        WorldFeatureRealizationContext wfrContext = new WorldFeatureRealizationContext(this, this.getBiomeSource(), level, randomState);
+        WorldFeaturePlacementContext wfrContext = new WorldFeaturePlacementContext(this, this.getBiomeSource(), level, randomState);
         WorldFeatureGenerationContext wfgContext = new WorldFeatureGenerationContext(wfrContext, chunkPos, cache);
         WorldFeatureSet worldFeatures = ((MetaChunkMapHolder) (Object) randomState).clinker$metaChunkMap()
                 .getWorldFeatures(minX, minZ, wfrContext);
@@ -415,7 +414,7 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
             minZ = chunkPos.getMinBlockZ();
 
         SynthesizerCache cache = this.synthesizerCacheForChunk(chunk, randomState, chunkPos);
-        WorldFeatureRealizationContext wfrContext = new WorldFeatureRealizationContext(this, this.getBiomeSource(), level, randomState);
+        WorldFeaturePlacementContext wfrContext = new WorldFeaturePlacementContext(this, this.getBiomeSource(), level, randomState);
         WorldFeatureGenerationContext wfgContext = new WorldFeatureGenerationContext(wfrContext, chunkPos, cache);
         WorldFeatureSet worldFeatures = ((MetaChunkMapHolder) (Object) randomState).clinker$metaChunkMap()
                 .getWorldFeatures(minX, minZ, wfrContext);

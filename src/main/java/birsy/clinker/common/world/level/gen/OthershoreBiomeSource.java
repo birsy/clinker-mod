@@ -9,6 +9,8 @@ import birsy.clinker.common.world.level.gen.system.biome.placement.resolver.Laye
 import birsy.clinker.common.world.level.gen.system.biome.placement.resolver.ProtoBiome;
 import birsy.clinker.common.world.level.gen.system.sampling.noise.FNLNoiseProvider;
 import birsy.clinker.common.world.level.gen.system.sampling.noise.NoiseProvider;
+import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeature;
+import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeaturePlacement;
 import birsy.clinker.core.registry.ClinkerRegistries;
 import birsy.clinker.core.registry.worldgen.ClinkerBiomes;
 import com.google.common.collect.Sets;
@@ -17,16 +19,17 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.*;
 import net.minecraft.world.level.levelgen.PositionalRandomFactory;
 import net.minecraft.world.level.levelgen.RandomState;
 
 import javax.annotation.Nullable;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.*;
+import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static birsy.clinker.core.registry.worldgen.ClinkerProtoBiomes.*;
@@ -40,13 +43,15 @@ public class OthershoreBiomeSource extends BiomeSource {
     private final Holder<Biome>[] biomeByProtoBiomeId;
     // placeholder, todo: underground biome source!
     // somehow adapt it to 3d...
-    private final Holder<Biome> voidBiome, underground, aquifer;
+    private final Holder.Reference<Biome> voidBiome, underground, aquifer;
+
     private LayeredBiomeResolver surfaceBiomeResolver;
     public final BiomeList biomeList;
 
     public OthershoreBiomeSource(HolderGetter<Biome> biomeGetter) {
         super();
         this.biomeGetter = biomeGetter;
+
         biomeByProtoBiomeId = new Holder[ClinkerRegistries.PROTO_BIOME_REGISTRY.size()];
         underground = biomeGetter.getOrThrow(ClinkerBiomes.UNDERGROUND);
         aquifer = biomeGetter.getOrThrow(ClinkerBiomes.AQUIFER);
@@ -153,11 +158,20 @@ public class OthershoreBiomeSource extends BiomeSource {
     @Override
     protected Stream<Holder<Biome>> collectPossibleBiomes() {
         Set<Holder<Biome>> possibleBiomes = new HashSet<>();
-        Holder.Reference<Biome> voidBiome = biomeGetter.getOrThrow(Biomes.THE_VOID);
-        for (ProtoBiome protoBiome : ClinkerRegistries.PROTO_BIOME_REGISTRY) {
-            possibleBiomes.add(protoBiome.biome.map(biomeGetter::getOrThrow).orElse(voidBiome));
-        }
+        // base biomes
         Collections.addAll(possibleBiomes, underground, aquifer);
+
+        // biomes from surface resolution
+        for (ProtoBiome protoBiome : ClinkerRegistries.PROTO_BIOME_REGISTRY)
+            possibleBiomes.add(protoBiome.biome.map(biomeGetter::getOrThrow).orElse(voidBiome));
+
+        // biomes from world features
+        ClinkerRegistries.WORLD_FEATURE_PLACEMENT_REGISTRY.stream()
+                .mapMulti(WorldFeaturePlacement::collectPossibleTypes)
+                .<ResourceKey<Biome>>mapMulti(WorldFeature.Type::collectPossibleBiomes)
+                .map(biomeGetter::getOrThrow)
+                .forEach(possibleBiomes::add);
+
         return possibleBiomes.stream();
     }
     @Override
