@@ -105,7 +105,7 @@ public class ClinkLocateCommand {
                                 .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/tp @s " + found.getX() + " " + found.getY() + " " + found.getZ()))
                                 .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("chat.coordinates.tooltip")))
                 );
-        src.sendSuccess(() -> Component.literal("Nearest " + id + " at ").append(component)
+        src.sendSuccess(() -> Component.literal("The nearest " + id + " at ").append(component)
                 .append(" (" + dist + " blocks away)"), false);
     }
 }
