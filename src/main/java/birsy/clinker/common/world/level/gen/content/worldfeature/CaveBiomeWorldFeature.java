@@ -36,7 +36,7 @@ public abstract class CaveBiomeWorldFeature<W extends CaveBiomeWorldFeature<W,T>
     final int minHeight, maxHeight;
 
     public CaveBiomeWorldFeature(ResourceKey<Biome> biome, int depth, int centerX, int centerZ, int minHeight, int maxHeight, int radius) {
-        super(depth, centerX, centerZ, radius, XZ_NOISE_OFFSET);
+        super(depth, centerX, (minHeight + maxHeight) / 2, centerZ, radius, XZ_NOISE_OFFSET);
         this.minHeight = minHeight;
         this.maxHeight = maxHeight;
         this.biome = biome;

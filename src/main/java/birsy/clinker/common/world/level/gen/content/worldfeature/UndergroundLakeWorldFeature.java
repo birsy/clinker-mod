@@ -25,7 +25,7 @@ public class UndergroundLakeWorldFeature extends CylindricalBoundsWorldFeature<U
     final BlockState fluid;
 
     public UndergroundLakeWorldFeature(int depth, int centerX, int centerZ, int radius, int waterLevel, int fountainLevel, BlockState fluid) {
-        super(depth, centerX, centerZ, radius, 8);
+        super(depth, centerX, waterLevel, centerZ, radius, 8);
         this.waterLevel = waterLevel;
         this.fountainLevel = fountainLevel;
         this.fluid = fluid;

@@ -33,7 +33,7 @@ import java.util.Optional;
 public class CrackleCaveWorldFeature extends CylindricalBoundsWorldFeature<CrackleCaveWorldFeature, CrackleCaveWorldFeature.Type> implements ModifiesCaveSynthesizer, ModifiesFluids {
     final int height;
     protected CrackleCaveWorldFeature(int depth, int centerX, int centerZ, int radius, int height) {
-        super(depth, centerX, centerZ, radius, 24);
+        super(depth, centerX, height, centerZ, radius, 24);
         this.height = height;
     }
 

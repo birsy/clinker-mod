@@ -5,6 +5,7 @@ import birsy.clinker.client.gui.AlchemyBundleGUIRenderer;
 import birsy.clinker.client.render.debug.ClinkerDebugRenderers;
 import birsy.clinker.client.render.page.PageAtlas;
 import birsy.clinker.client.entity.item.AlchemistsCrossbowRenderer;
+import birsy.clinker.common.commands.ClinkLocateCommand;
 import birsy.clinker.common.commands.ClinkWeatherCommand;
 import birsy.clinker.core.registry.*;
 import birsy.clinker.core.registry.entity.*;
@@ -103,6 +104,7 @@ public class Clinker {
         if (SharedConstants.IS_RUNNING_IN_IDE) {
             ClinkMeCommand.register(event.getDispatcher(), event.getBuildContext());
         }
+        ClinkLocateCommand.register(event.getDispatcher(), event.getBuildContext());
         ClinkWeatherCommand.register(event.getDispatcher(), event.getBuildContext());
     }
 

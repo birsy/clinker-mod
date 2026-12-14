@@ -6,8 +6,8 @@ public abstract class CylindricalBoundsWorldFeature<W extends CylindricalBoundsW
         extends WorldFeature<W,T> {
     protected final int radius, sqrRadius, boundsOffset;
 
-    protected CylindricalBoundsWorldFeature(int depth, int centerX, int centerZ, int radius, int boundsOffset) {
-        super(depth, centerX, 0, centerZ);
+    protected CylindricalBoundsWorldFeature(int depth, int centerX, int centerY, int centerZ, int radius, int boundsOffset) {
+        super(depth, centerX, centerY, centerZ);
         this.radius = radius;
         this.sqrRadius = radius * radius;
         this.boundsOffset = boundsOffset;

@@ -9,6 +9,7 @@ import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.google.common.collect.ImmutableMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.levelgen.PositionalRandomFactory;
 import net.minecraft.world.level.levelgen.RandomState;
@@ -82,6 +83,36 @@ public class MetaChunkMap {
             generateWorldFeatures(pos, ctx, features::add);
             return new MetaChunk(pos, features);
         });
+    }
+
+    public Optional<BlockPos> findNearestWorldFeature(WorldFeature.Type<?,?> type, int x, int y, int z, int searchRadius, WorldFeaturePlacementContext ctx) {
+        List<WorldFeaturePlacement> placements = Arrays.stream(this.placementsByDepth)
+                .<WorldFeaturePlacement>mapMulti(ObjectArrayList::forEach)
+                .filter(placement -> {
+                    Set<WorldFeature.Type> set = new HashSet<>();
+                    placement.collectPossibleTypes(set::add);
+                    return set.contains(type);
+                }).toList();
+        if (placements.isEmpty()) return Optional.empty();
+
+        BlockPos winningPos = null;
+        double winningSqrDist = Double.POSITIVE_INFINITY;
+        int radius = searchRadius;
+        for (WorldFeaturePlacement placement : placements) {
+            Optional<BlockPos> result = placement.findNearestOfType(type, x, y, z, radius, placementRandomFactories.get(placement), ctx);
+            if (result.isEmpty()) continue;
+
+            BlockPos pos = result.get();
+            double sqrDist = pos.distToCenterSqr(x, y, z);
+            if (sqrDist < winningSqrDist) {
+                winningPos = pos;
+                winningSqrDist = sqrDist;
+                // once we have a winner, other placements only need to beat it
+                radius = (int) Math.ceil(Math.sqrt(winningSqrDist));
+            }
+        }
+
+        return Optional.ofNullable(winningPos);
     }
 
     public WorldFeatureSet getWorldFeatures(int blockX, int blockZ, WorldFeaturePlacementContext ctx) {

@@ -37,7 +37,7 @@ public class OreVeinWorldFeature extends CylindricalBoundsWorldFeature<OreVeinWo
                                   int depth,
                                   int centerX, int centerZ,
                                   int minY, int maxY, int radius) {
-        super(depth, centerX, centerZ, radius, 0);
+        super(depth, centerX, (minY + maxY) / 2, centerZ, radius, 0);
         this.type = type;
         this.configuration = configuration;
         this.minY = minY;

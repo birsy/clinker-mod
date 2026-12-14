@@ -1,5 +1,6 @@
 package birsy.clinker.common.commands;
 
+import birsy.clinker.common.world.level.gen.system.metachunk.MetaChunkMapHolder;
 import birsy.clinker.core.registry.worldgen.ClinkerWorld;
 import com.google.common.base.Stopwatch;
 import com.mojang.brigadier.CommandDispatcher;
