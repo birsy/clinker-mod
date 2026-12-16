@@ -17,6 +17,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.*;
 
 import net.minecraft.world.item.component.ItemLore;
@@ -40,6 +41,7 @@ public class ClinkerItems
 
     public static final DeferredItem<Item> ALCHEMY_BOOK = ITEMS.register("alchemy_book", () -> new AlchemyBookItem(new Item.Properties().fireResistant().rarity(Rarity.UNCOMMON)));
     public static final DeferredItem<Item> PECULIAR_MIRROR = ITEMS.registerSimpleItem("peculiar_mirror", new Item.Properties().fireResistant().rarity(Rarity.RARE));
+    public static final DeferredItem<Item> MYSTERIOUS_BREW = ITEMS.register("mysterious_brew", () -> new MysteriousBrewItem(new Item.Properties().rarity(Rarity.UNCOMMON).stacksTo(1)));
 
     public static final DeferredItem<Item> RAW_LEAD = ITEMS.registerSimpleItem("raw_lead", new Item.Properties());
     public static final DeferredItem<Item> LEAD_INGOT = ITEMS.registerSimpleItem("lead_ingot", new Item.Properties());

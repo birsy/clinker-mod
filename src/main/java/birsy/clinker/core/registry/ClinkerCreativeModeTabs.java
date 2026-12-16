@@ -220,6 +220,7 @@ public class ClinkerCreativeModeTabs {
     public static void addItems(CreativeModeTab.ItemDisplayParameters pParameters, CreativeModeTab.Output pOutput) {
         pOutput.accept(ALCHEMY_BOOK.get());
         pOutput.accept(PECULIAR_MIRROR.get());
+        pOutput.accept(MYSTERIOUS_BREW.get());
 
         pOutput.accept(MORTAR.get());
         pOutput.accept(PESTLE.get());

@@ -12,6 +12,7 @@
     "client.EntityRenderDispatcherMixin",
     "client.FogRendererMixin",
     "client.FontMixin",
+    "client.GameRendererMixin",
     "client.ItemBlockRenderTypesMixin",
     "client.LevelRendererMixin",
     "client.LightTextureMixin",

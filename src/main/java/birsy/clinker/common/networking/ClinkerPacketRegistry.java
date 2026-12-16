@@ -35,6 +35,9 @@ public class ClinkerPacketRegistry {
                 ClientboundLungwyrmAirborneHitPacket.STREAM_CODEC,
                 ClientboundLungwyrmAirborneHitPacket::handle);
 
+        registrar.playToClient(ClientboundBlackOutPacket.TYPE,
+                ClientboundBlackOutPacket.STREAM_CODEC,
+                ClientboundBlackOutPacket::handle);
 
         registrar.playToClient(ClientboundOrdnanceExplosionPacket.TYPE,
                 ClientboundOrdnanceExplosionPacket.STREAM_CODEC,

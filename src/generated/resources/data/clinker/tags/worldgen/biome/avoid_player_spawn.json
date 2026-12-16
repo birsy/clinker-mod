@@ -1,0 +1,12 @@
+{
+  "values": [
+    "#minecraft:is_ocean",
+    "#minecraft:is_river",
+    "#c:is_aquatic",
+    "#c:is_aquatic_icy",
+    "clinker:underground",
+    "clinker:aquifer",
+    "clinker:brine_swamp",
+    "clinker:template_sea"
+  ]
+}

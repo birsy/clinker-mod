@@ -1,6 +1,7 @@
 package birsy.clinker.common;
 
 import birsy.clinker.common.page.Page;
+import birsy.clinker.common.world.OthershoreTransitionHandler;
 import birsy.clinker.core.Clinker;
 import birsy.clinker.core.registry.ClinkerDataMaps;
 import birsy.clinker.core.registry.ClinkerDynamicRegistries;
@@ -19,6 +20,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 @EventBusSubscriber(modid = Clinker.MOD_ID)
 public class ClinkerCommonEventHandler {
@@ -30,6 +32,11 @@ public class ClinkerCommonEventHandler {
         for (Holder.Reference<Page> pageReference : server.registryAccess().lookupOrThrow(ClinkerDynamicRegistries.PAGE_REGISTRY_KEY).listElements().toList()) {
             Page.KEY_LOOKUP.put(pageReference.value(), pageReference.getKey());
         }
+    }
+
+    @SubscribeEvent
+    public static void postServerTick(ServerTickEvent.Post event) {
+        OthershoreTransitionHandler.INSTANCE.tick();
     }
 
     private static final ResourceLocation CONDUCTIVITY_MODIFIER_ID = Clinker.resource("conductivity");

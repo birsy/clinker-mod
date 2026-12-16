@@ -43,6 +43,7 @@ public class ClinkerDatagenHandler {
                         new LootTableProvider.SubProviderEntry(ClinkerMiscLootTableProvider::new, LootContextParamSets.EMPTY)
                 ), lookupProvider)
         );
+        event.addProvider(new ClinkerGlobalLootModifierProvider(output, lookupProvider));
 
         boolean includeClient = event.includeClient();
         generator.addProvider(includeClient, new ClinkerBlockStateProvider(output, existingFileHelper));

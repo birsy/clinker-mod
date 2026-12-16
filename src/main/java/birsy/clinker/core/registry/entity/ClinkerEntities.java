@@ -16,6 +16,7 @@ import birsy.clinker.common.entity.gnomad.GnomadRuntEntity;
 import birsy.clinker.common.entity.gnomad.GnomadEntity;
 import birsy.clinker.common.entity.homunculoids.SpitterHomunculoid;
 import birsy.clinker.core.Clinker;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.renderer.entity.FallingBlockRenderer;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
@@ -27,6 +28,7 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.loading.FMLLoader;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -96,14 +98,25 @@ public class ClinkerEntities {
                     .sized(1.0F, 1.0F)
                     .build(Clinker.resource("leggy").toString()));
 
-    public static final Supplier<EntityType<LungWyrmEntity>> LUNGWYRM = ENTITY_TYPES.register("lungwyrm", () ->
-            EntityType.Builder.of(LungWyrmEntity::new, MobCategory.MONSTER)
-                    .sized(1.0F, 1.0F)
-                    .build(Clinker.resource("lungwyrm").toString()));
-    public static final Supplier<EntityType<LungWyrmChargeEntity>> LUNGWYRM_CHARGE = ENTITY_TYPES.register("lungwyrm_charge", () ->
-            EntityType.Builder.of(LungWyrmChargeEntity::new, MobCategory.MISC)
-                    .sized(0.75F, 0.75F)
-                    .build(Clinker.resource("lungwyrm_charge").toString()));
+    // todo: horrible, remove this when its less secret
+    public static final Supplier<EntityType<LungWyrmEntity>> LUNGWYRM = SharedConstants.IS_RUNNING_IN_IDE ?
+            ENTITY_TYPES.register("lungwyrm", () ->
+                EntityType.Builder.of(LungWyrmEntity::new, MobCategory.MONSTER)
+                            .sized(1.0F, 1.0F)
+                            .build(Clinker.resource("lungwyrm").toString())) :
+            ENTITY_TYPES.register("lungwyrm", () ->
+                    EntityType.Builder.of(LungWyrmEntity::new, MobCategory.MONSTER)
+                            .sized(1.0F, 1.0F).noSummon()
+                            .build(Clinker.resource("lungwyrm").toString()));
+    public static final Supplier<EntityType<LungWyrmChargeEntity>> LUNGWYRM_CHARGE = SharedConstants.IS_RUNNING_IN_IDE ?
+            ENTITY_TYPES.register("lungwyrm_charge", () ->
+                EntityType.Builder.of(LungWyrmChargeEntity::new, MobCategory.MISC)
+                            .sized(0.75F, 0.75F)
+                            .build(Clinker.resource("lungwyrm_charge").toString())) :
+            ENTITY_TYPES.register("lungwyrm_charge", () ->
+                    EntityType.Builder.of(LungWyrmChargeEntity::new, MobCategory.MISC)
+                            .sized(0.75F, 0.75F).noSummon()
+                            .build(Clinker.resource("lungwyrm_charge").toString()));
 
     public static final Supplier<EntityType<GnomadMogulEntity>> GNOMAD_MOGUL = ENTITY_TYPES.register("gnomad_mogul", () ->
             EntityType.Builder.of(GnomadMogulEntity::new, MobCategory.MONSTER)

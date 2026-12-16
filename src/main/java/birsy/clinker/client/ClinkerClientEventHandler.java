@@ -40,6 +40,11 @@ public class ClinkerClientEventHandler {
     }
 
     @SubscribeEvent
+    public static void registerGuiLayers(RegisterGuiLayersEvent event) {
+        event.registerAboveAll(Clinker.resource("blackout"), BlackoutHandler.INSTANCE::drawBlackoutOverlay);
+    }
+
+    @SubscribeEvent
     public static void onLevelTick(ClientTickEvent.Pre event) {
         if (Minecraft.getInstance().isPaused()) return;
         ClientLevel level = Minecraft.getInstance().level;
@@ -47,6 +52,13 @@ public class ClinkerClientEventHandler {
         if (level.effects() instanceof OthershoreDimensionEffects othershoreDimensionEffects) {
             othershoreDimensionEffects.tick();
         }
+
+        BlackoutHandler.INSTANCE.tick();
+    }
+
+    @SubscribeEvent
+    public static void onComputeCameraAngles(ViewportEvent.ComputeCameraAngles event) {
+        BlackoutHandler.INSTANCE.transformCamera(event);
     }
 
     @SubscribeEvent
