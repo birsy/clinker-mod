@@ -34,6 +34,7 @@ public class ClinkerShaders {
     public static final ResourceLocation INSTANCED_CLOUD_BILLBOARD_LAYER = Clinker.resource("cloud/instanced_cloud_billboard_layer");
     public static final ResourceLocation INSTANCED_CLOUD_BILLBOARD_STORMFRONT = Clinker.resource("cloud/instanced_cloud_billboard_stormfront");
     public static final ResourceLocation CLOUD_BILLBOARD_LAYER = Clinker.resource("cloud/cloud_billboard_layer");
+    public static final ResourceLocation BETTER_CLOUD_BILLBOARD_LAYER = Clinker.resource("cloud/better_cloud_billboard_layer");
 
     public static final ResourceLocation LIGHT_GREASE = Clinker.resource("light/grease");
     public static final ResourceLocation LIGHT_RIM = Clinker.resource("light/rim");

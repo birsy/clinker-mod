@@ -53,7 +53,8 @@ public class BlackoutHandler {
         Vec3 cameraPos = event.getCamera().getPosition();
 
         if (this.currentState == State.BLACKOUT) {
-            float rollTime = MathUtils.ease(time, MathUtils.EasingType.easeInCubic);
+            float rollTime = Mth.clampedMap(time, 0, 0.7F, 0F, 1.0F);
+            rollTime = rollTime * rollTime * rollTime * rollTime;//MathUtils.ease(time, MathUtils.EasingType.easeInCubic);
             event.setRoll(event.getRoll() + rollTime * 90);
             event.getCamera().setPosition(cameraPos.x(), cameraPos.y() - event.getCamera().getEntity().getEyeHeight() * 0.8 * time, cameraPos.z());
         } else if (this.currentState == State.BLACKIN) {
