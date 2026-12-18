@@ -202,7 +202,7 @@ public class BetterChunkedCloudLayerRenderer extends BillboardCloudRenderer {
 
             VertexBuffer mesh = meshes[lod];
             mesh.bind();
-            VeilRenderSystem.drawInstanced(mesh, instanceCount);
+            //VeilRenderSystem.drawInstanced(mesh, instanceCount);
             VertexBuffer.unbind();
         }
     }

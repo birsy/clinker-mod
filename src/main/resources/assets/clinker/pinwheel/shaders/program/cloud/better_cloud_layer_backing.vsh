@@ -21,19 +21,21 @@ uniform ivec2 CameraChunkPos;
 
 out vec2 texCoord;
 out vec4 vertexColor;
+out vec2 cellPos;
+flat out ivec2 cellOffset;
 
 void main() {
     ivec2 cameraChunkCell = CameraChunkPos * ChunkCount;
     ivec2 cameraCell = cameraChunkCell + ivec2(int(CameraChunkOffset.x / CellSize), int(CameraChunkOffset.y / CellSize));
     vec2 cameraCellOffset = CameraChunkOffset - floor(CameraChunkOffset / CellSize) * CellSize;
 
-    vec3 cellPos = Position + vec3(0.5, 0.0, 0.5) * ChunkCount;
-    ivec2 worldCell = ivec2(int(cellPos.x), int(cellPos.z)) + cameraChunkCell;
+    vec3 cPos = Position + vec3(0.5, 0.0, 0.5) * ChunkCount;
+    ivec2 worldCell = ivec2(int(cPos.x), int(cPos.z)) + cameraChunkCell;
 
     float brightness, alpha, baseOffset, displacement;
     sampleCloud(worldCell, vec2(0.0).xy, cameraCell, cameraCellOffset, CellSize, FogEnd, 1.0, brightness, alpha, baseOffset, displacement);
 
-    vec3 pos = cellPos * CellSize + vec3(0.0, -displacement, 0.0);
+    vec3 pos = cPos * CellSize + vec3(0.0, -(displacement + baseOffset * 2.0), 0.0);
 
     vec4 localPos = ModelViewMat * vec4(pos, 1.0);
     gl_Position = ProjMat * localPos;
@@ -41,5 +43,7 @@ void main() {
     float distanceFade = smoothstep(CellSize, CellSize * 3.0, length(localPos.xyz));
 
     texCoord = TexCoord;
-    vertexColor = vec4(cloudColor(SkyColor.rgb, FogColor.rgb, brightness), alpha * distanceFade);
+    vertexColor = vec4(vec3(brightness), alpha * distanceFade);
+    cellPos = cPos.xz;
+    cellOffset = cameraChunkCell;
 }
