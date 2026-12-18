@@ -109,7 +109,9 @@ public class CloudHoleTracker {
     }
 
     public void bind() {
-        if (cloudHolesShaderBlock != null) VeilRenderSystem.bind("CloudHoles", cloudHolesShaderBlock);
+        if (cloudHolesShaderBlock != null) {
+            VeilRenderSystem.bind("CloudHoles", cloudHolesShaderBlock);
+        }
     }
 
     public void free() {

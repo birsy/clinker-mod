@@ -6,6 +6,10 @@ public class ThreadSafeRunningAverageTracker {
     private final LongAdder totalSum = new LongAdder();
     private final LongAdder totalCount = new LongAdder();
 
+    public long getTime() {
+        return System.nanoTime();
+    }
+
     public void recordTime(long nanoSeconds) {
         totalSum.add(nanoSeconds);
         totalCount.increment();

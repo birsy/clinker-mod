@@ -34,7 +34,10 @@ public class ClinkerShaders {
     public static final ResourceLocation INSTANCED_CLOUD_BILLBOARD_LAYER = Clinker.resource("cloud/instanced_cloud_billboard_layer");
     public static final ResourceLocation INSTANCED_CLOUD_BILLBOARD_STORMFRONT = Clinker.resource("cloud/instanced_cloud_billboard_stormfront");
     public static final ResourceLocation CLOUD_BILLBOARD_LAYER = Clinker.resource("cloud/cloud_billboard_layer");
-    public static final ResourceLocation BETTER_CLOUD_BILLBOARD_LAYER = Clinker.resource("cloud/better_cloud_billboard_layer");
+
+    public static final ResourceLocation BETTER_CLOUD_LAYER_BILLBOARD_INNER = Clinker.resource("cloud/better_cloud_layer_billboard_inner");
+    public static final ResourceLocation BETTER_CLOUD_LAYER_BILLBOARD_OUTER = Clinker.resource("cloud/better_cloud_layer_billboard_outer");
+    public static final ResourceLocation BETTER_CLOUD_LAYER_BACKING = Clinker.resource("cloud/better_cloud_layer_backing");
 
     public static final ResourceLocation LIGHT_GREASE = Clinker.resource("light/grease");
     public static final ResourceLocation LIGHT_RIM = Clinker.resource("light/rim");
@@ -42,6 +45,7 @@ public class ClinkerShaders {
     public static final ResourceLocation PARTICLE_BLOSSOM_BUG = Clinker.resource("particle/blossom_bug");
     public static final ResourceLocation PARTICLE_CHAIN_LIGHTNING = Clinker.resource("particle/chain_lightning");
     public static final ResourceLocation PARTICLE_FOOTPRINT = Clinker.resource("particle/footprint");
+    public static final ResourceLocation PARTICLE_DISTANT_STAR = Clinker.resource("particle/distant_star");
 
     public static final ResourceLocation HALATION = Clinker.resource("halation");
 

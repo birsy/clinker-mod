@@ -1,10 +1,8 @@
 package birsy.clinker.common.entity.lungwyrm;
 
-import birsy.clinker.client.render.world.cloud.UpperLayerCloudRenderer;
 import birsy.clinker.common.entity.SegmentedEntity;
 import birsy.clinker.common.entity.ai.ClinkerBrainUtils;
 import birsy.clinker.common.entity.ai.SmoothFlyingNavigation;
-import birsy.clinker.common.entity.ai.UnclampedLookAngleControl;
 import birsy.clinker.common.entity.lungwyrm.behaviors.CircleNest;
 import birsy.clinker.common.entity.lungwyrm.behaviors.SwoopAndFireChargeVolley;
 import birsy.clinker.common.entity.lungwyrm.behaviors.FloatDirectlyTowardsWalkTarget;
@@ -385,7 +383,7 @@ public class LungWyrmEntity extends SegmentedEntity<LungWyrmEntity, LungWyrmEnti
 
         void refreshGroundHeight() {
             this.groundY = parent.level().getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
-            this.ceilingY = UpperLayerCloudRenderer.UPPER_CLOUD_HEIGHT;
+            this.ceilingY = 270;
             if (this.y < this.groundY) {
                 Vec3 pos = new Vec3(this.x, this.y, this.z);
                 this.groundY = parent.level().clip(

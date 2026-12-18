@@ -1,6 +1,9 @@
 package birsy.clinker.client.render.world.cloud;
 
 import birsy.clinker.client.render.ClinkerShaders;
+import birsy.clinker.core.Clinker;
+import birsy.clinker.core.util.profiling.GpuTimer;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import foundry.veil.api.client.render.VeilRenderSystem;
 import foundry.veil.api.client.render.shader.block.DynamicShaderBlock;
@@ -11,26 +14,31 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
-import org.joml.Matrix4f;
-import org.joml.Vector2i;
-import org.joml.Vector2ic;
-import org.joml.Vector3fc;
+import org.joml.*;
+import org.lwjgl.opengl.GL11C;
 
+import java.lang.Math;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Supplier;
 
 public class BetterChunkedCloudLayerRenderer extends BillboardCloudRenderer {
-    public static final int CLOUD_SIZE = 5,
-                            CLOUD_CHUNK_COUNT = 32,
-                            CLOUD_CHUNK_SIZE = CLOUD_SIZE * CLOUD_CHUNK_COUNT;
-    public static final int MAXIMUM_LOD = 32 - Integer.numberOfLeadingZeros(CLOUD_CHUNK_COUNT - 1);
-    public static final int LOWER_CLOUD_HEIGHT = 270, UPPER_CLOUD_HEIGHT = 300;
+    static final GpuTimer PROFILER = new GpuTimer();
 
+    public static final int CLOUD_SIZE = 3, CLOUD_CHUNK_COUNT = 32,
+                            CLOUD_CHUNK_SIZE = CLOUD_SIZE * CLOUD_CHUNK_COUNT;
+    public static final int MAXIMUM_LOD = Mth.log2(CLOUD_CHUNK_COUNT);
+    public static final int LOWER_CLOUD_HEIGHT = 270, UPPER_CLOUD_HEIGHT = 300;
+    static final int BILLBOARD_RESOLUTION = 10;
+    static final float BILLBOARD_INNER_RADIUS = 0.66666F;
     private CloudChunkVisibilityData visibilityData;
     private DynamicShaderBlock<CloudChunkVisibilityData> visibilityDataBuffer;
-    private final VertexBuffer[] meshesByLOD = new VertexBuffer[MAXIMUM_LOD + 1];
+    private final VertexBuffer[]
+            innerMeshesByLod = new VertexBuffer[MAXIMUM_LOD + 1],
+            outerMeshesByLod = new VertexBuffer[MAXIMUM_LOD + 1];
+    private VertexBuffer backingMesh;
 
     @Override
     void initialize(int renderRadiusInBlocks) {
@@ -42,41 +50,83 @@ public class BetterChunkedCloudLayerRenderer extends BillboardCloudRenderer {
         );
 
         Tesselator tesselator = Tesselator.getInstance();
-        for (int lod = 0; lod < meshesByLOD.length; lod++) {
-            VertexBuffer buffer = meshesByLOD[lod];
-            if (buffer != null) buffer.close();
+        for (int lod = 0; lod < innerMeshesByLod.length; lod++) {
+            int currentLod = lod;
+            innerMeshesByLod[lod] = createMesh(backingMesh, () -> {
+                BufferBuilder bufferBuilder = tesselator.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX);
+                for (int x = 0; x < CLOUD_CHUNK_COUNT; x++) {
+                    for (int z = 0; z < CLOUD_CHUNK_COUNT; z++) {
+                        int cellLOD = Math.min(MAXIMUM_LOD, Integer.numberOfTrailingZeros(x | z));
+                        if (cellLOD != currentLod) continue;
+                        meshBillboardInner(bufferBuilder, x, 0, z, BILLBOARD_INNER_RADIUS);
+                    }
+                }
+                return bufferBuilder.buildOrThrow();
+            });
+            outerMeshesByLod[lod] = createMesh(backingMesh, () -> {
+                BufferBuilder bufferBuilder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+                for (int x = 0; x < CLOUD_CHUNK_COUNT; x++) {
+                    for (int z = 0; z < CLOUD_CHUNK_COUNT; z++) {
+                        int cellLOD = Math.min(MAXIMUM_LOD, Integer.numberOfTrailingZeros(x | z));
+                        if (cellLOD != currentLod) continue;
+                        meshBillboardOuter(bufferBuilder, x, 0, z);
+                    }
+                }
+                return bufferBuilder.buildOrThrow();
+            });
+        }
 
-            buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
-            buffer.bind();
+        backingMesh = createMesh(backingMesh, () -> {
             BufferBuilder bufferBuilder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-
-            for (int x = 0; x < CLOUD_CHUNK_COUNT; x++) {
-                for (int z = 0; z < CLOUD_CHUNK_COUNT; z++) {
-                    int cellLOD = Math.min(MAXIMUM_LOD, Integer.numberOfTrailingZeros(x | z));
-                    if (cellLOD != lod) continue;
-                    bufferBuilder.addVertex(x, 0, z).setUv(-1, -1);
-                    bufferBuilder.addVertex(x, 0, z).setUv( 1, -1);
-                    bufferBuilder.addVertex(x, 0, z).setUv( 1,  1);
-                    bufferBuilder.addVertex(x, 0, z).setUv(-1,  1);
+            int backingBufferSize = CLOUD_CHUNK_COUNT * 6, backingBufferRadius = backingBufferSize / 2;
+            for (int x = -backingBufferRadius; x <= backingBufferRadius; x++) {
+                float x0 = (x + 0.0F), x1 = (x + 1.0F);
+                float u0 = x0 / backingBufferRadius, u1 = x1 / backingBufferRadius;
+                for (int z = -backingBufferRadius; z <= backingBufferRadius; z++) {
+                    float z0 = (z + 0.0F), z1 = (z + 1.0F);
+                    float v0 = z0 / backingBufferRadius, v1 = z1 / backingBufferRadius;
+                    bufferBuilder.addVertex(x0, 0, z0).setUv(u0, v0);
+                    bufferBuilder.addVertex(x1, 0, z0).setUv(u1, v0);
+                    bufferBuilder.addVertex(x1, 0, z1).setUv(u1, v1);
+                    bufferBuilder.addVertex(x0, 0, z1).setUv(u0, v1);
                 }
             }
+            return bufferBuilder.buildOrThrow();
+        });
+    }
 
-            MeshData meshData = bufferBuilder.buildOrThrow();
-            buffer.upload(meshData);
-            VertexBuffer.unbind();
-
-            meshesByLOD[lod] = buffer;
+    VertexBuffer createMesh(VertexBuffer mesh, Supplier<MeshData> meshBuilder) {
+        if (mesh != null) mesh.close();
+        mesh = new VertexBuffer(VertexBuffer.Usage.STATIC);
+        mesh.bind();
+        mesh.upload(meshBuilder.get());
+        VertexBuffer.unbind();
+        return mesh;
+    }
+    void meshBillboardInner(VertexConsumer consumer, float x, float y, float z, float radius) {
+        for (int i = 0; i < BILLBOARD_RESOLUTION; i++) {
+            float a0 = 2 * Mth.PI * (i + 0) / BILLBOARD_RESOLUTION,
+                  a1 = 2 * Mth.PI * (i + 1) / BILLBOARD_RESOLUTION;
+            consumer.addVertex(x, 0, z).setUv(0, 0);
+            consumer.addVertex(x, 0, z).setUv(radius * Mth.cos(a0), radius * Mth.sin(a0));
+            consumer.addVertex(x, 0, z).setUv(radius * Mth.cos(a1), radius * Mth.sin(a1));
         }
+    }
+    void meshBillboardOuter(VertexConsumer consumer, float x, float y, float z) {
+        consumer.addVertex(x, 0, z).setUv(-1, -1);
+        consumer.addVertex(x, 0, z).setUv( 1, -1);
+        consumer.addVertex(x, 0, z).setUv( 1,  1);
+        consumer.addVertex(x, 0, z).setUv(-1,  1);
     }
 
     @Override
     void rebuild(int renderRadiusInBlocks) {
-        visibilityData = new CloudChunkVisibilityData(CLOUD_CHUNK_SIZE / 2F, renderRadiusInBlocks * 3);
+        visibilityData = new CloudChunkVisibilityData(CLOUD_CHUNK_SIZE / 2F, 1000);
     }
 
     @Override
     AABB getRenderBounds(OthershoreCloudRenderer renderer, double camX, double camY, double camZ, float partialTick) {
-        float renderRadius = visibilityData.renderRadius;
+        float renderRadius = renderer.lastRenderRadius;
         return new AABB(
                 camX - renderRadius, LOWER_CLOUD_HEIGHT - 16 * CLOUD_SIZE * 3, camZ - renderRadius,
                 camX + renderRadius, UPPER_CLOUD_HEIGHT + 16 * CLOUD_SIZE * 3, camZ + renderRadius
@@ -87,58 +137,116 @@ public class BetterChunkedCloudLayerRenderer extends BillboardCloudRenderer {
     void preRender(OthershoreCloudRenderer renderer, ClientLevel level, int ticks, float partialTick, PoseStack poseStack, double camX, double camY, double camZ, Matrix4f projectionMatrix, Vector3fc skyColor) {
         // update visibility stuffs
         Frustum cameraFrustum = Minecraft.getInstance().levelRenderer.getFrustum();
-        visibilityData.updateVisibility(cameraFrustum);
+        visibilityData.updateVisibility(cameraFrustum, renderer.lastRenderRadius);
         if (visibilityData.size() > visibilityDataBuffer.getSize())
             visibilityDataBuffer.setSize(visibilityData.size());
         visibilityDataBuffer.set(visibilityData);
     }
 
+    private int frames = 0;
     @Override
     void render(OthershoreCloudRenderer renderer, ClientLevel level, int ticks, float partialTick, PoseStack poseStack, double camX, double camY, double camZ, Matrix4f projectionMatrix, Vector3fc skyColor) {
+        if (visibilityData.visibleChunkOffsets.isEmpty()) return;
+        PROFILER.timeStart();
+
         int camChunkX = Math.floorDiv(Mth.floor(camX), CLOUD_CHUNK_SIZE),
             camChunkZ = Math.floorDiv(Mth.floor(camZ), CLOUD_CHUNK_SIZE);
         double camOffsetX = camX - camChunkX * CLOUD_CHUNK_SIZE, camOffsetY = camY,
                camOffsetZ = camZ - camChunkZ * CLOUD_CHUNK_SIZE;
 
         poseStack.pushPose();
-        poseStack.translate(-camOffsetX, -camOffsetY, -camOffsetZ);
+        poseStack.translate(-camOffsetX, LOWER_CLOUD_HEIGHT - camOffsetY, -camOffsetZ);
         Matrix4f pose = poseStack.last().pose();
 
-        ShaderProgram cloudShader = VeilRenderSystem.setShader(ClinkerShaders.BETTER_CLOUD_BILLBOARD_LAYER);
-        cloudShader.bind();
-        cloudShader.setDefaultUniforms(VertexFormat.Mode.QUADS, pose, projectionMatrix);
-        cloudShader.bindSamplers(0);
-        cloudShader.getUniformSafe("CellSize").setInt(CLOUD_SIZE);
-        cloudShader.getUniformSafe("ChunkCount").setInt(CLOUD_CHUNK_COUNT);
-        cloudShader.getUniformSafe("ChunkSize").setInt(CLOUD_CHUNK_SIZE);
-        cloudShader.getUniformSafe("CameraChunkOffset").setVector((float) camOffsetX, (float) camOffsetZ);
-        cloudShader.getUniformSafe("CameraChunkPos").setVectorI(camChunkX, camChunkZ);
-        cloudShader.getUniformSafe("SkyColor").setVector(skyColor.x(), skyColor.y(), skyColor.z(), 1.0F);
-        cloudShader.getUniformSafe("TextureSize").setInt(ChunkedUpperLayerCloudRenderer.TEXTURE_SIZE);
-        cloudShader.getUniformSafe("WindOffset").setFloat((float) (renderer.getWindOffset(partialTick) % ChunkedUpperLayerCloudRenderer.TEXTURE_SIZE));
-        cloudShader.getUniformSafe("RenderRadius").setFloat(visibilityData.lodMaxDistances[MAXIMUM_LOD] * CLOUD_CHUNK_SIZE);
-
-        cloudShader.getUniformSafe("LodMinRadius").setFloat(visibilityData.lodMaxDistances[0] * CLOUD_CHUNK_SIZE);
-        cloudShader.getUniformSafe("LodMaxRadius").setFloat(visibilityData.lodMaxDistances[MAXIMUM_LOD] * CLOUD_CHUNK_SIZE);
-
         VeilRenderSystem.bind("CloudChunkData", visibilityDataBuffer);
+        float minLodRadius = visibilityData.lodMaxDistances[0] * CLOUD_CHUNK_SIZE;
+        float maxLodRadius = visibilityData.lodMaxDistances[MAXIMUM_LOD] * CLOUD_CHUNK_SIZE;
 
+        ShaderProgram innerShader = VeilRenderSystem.setShader(ClinkerShaders.BETTER_CLOUD_LAYER_BILLBOARD_INNER);
+        innerShader.bind();
+        innerShader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, pose, projectionMatrix);
+        setCommonUniforms(innerShader, renderer, renderer.lastRenderRadius * 1.5F, skyColor, camChunkX, camChunkZ, camOffsetX, camOffsetZ, partialTick);
+        innerShader.getUniformSafe("LodMinRadius").setFloat(minLodRadius);
+        innerShader.getUniformSafe("LodMaxRadius").setFloat(maxLodRadius);
+        drawLodLayers(innerShader, innerMeshesByLod);
+
+        ShaderProgram outerShader = VeilRenderSystem.setShader(ClinkerShaders.BETTER_CLOUD_LAYER_BILLBOARD_OUTER);
+        outerShader.bind();
+        outerShader.setDefaultUniforms(VertexFormat.Mode.QUADS, pose, projectionMatrix);
+        setCommonUniforms(outerShader, renderer, renderer.lastRenderRadius * 1.5F, skyColor, camChunkX, camChunkZ, camOffsetX, camOffsetZ, partialTick);
+        outerShader.getUniformSafe("LodMinRadius").setFloat(minLodRadius);
+        outerShader.getUniformSafe("LodMaxRadius").setFloat(maxLodRadius);
+        drawLodLayers(outerShader, outerMeshesByLod);
+
+        poseStack.popPose();
+
+        PROFILER.timeEnd();
+        frames++;
+        if (frames % 1000 == 0) {
+            //Clinker.LOGGER.info(visibilityData.visibleChunkOffsets.size());
+            //Clinker.LOGGER.info(PROFILER.getAverage() / 1000000.0);
+            PROFILER.reset();
+        }
+    }
+
+    void drawLodLayers(ShaderProgram shader, VertexBuffer[] meshes) {
         float lodRadius = 0;
         for (int lod = visibilityData.visibleStartLod; lod <= MAXIMUM_LOD; lod++) {
             int instanceCount = visibilityData.visibleLodInstanceCounts[lod];
             if (instanceCount == 0) continue;
 
-            cloudShader.getUniformSafe("LOD").setInt(lod);
-            cloudShader.getUniformSafe("LodStartRadius").setFloat(lodRadius);
+            shader.getUniformSafe("LOD").setInt(lod);
+            shader.getUniformSafe("LodStartRadius").setFloat(lodRadius);
             lodRadius = visibilityData.lodMaxDistances[lod] * CLOUD_CHUNK_SIZE;
-            cloudShader.getUniformSafe("LodEndRadius").setFloat(lodRadius);
+            shader.getUniformSafe("LodEndRadius").setFloat(lodRadius);
 
-            VertexBuffer mesh = meshesByLOD[lod];
+            VertexBuffer mesh = meshes[lod];
             mesh.bind();
             VeilRenderSystem.drawInstanced(mesh, instanceCount);
             VertexBuffer.unbind();
         }
+    }
+
+    @Override
+    void postRender(OthershoreCloudRenderer renderer, ClientLevel level, int ticks, float partialTick, PoseStack poseStack, double camX, double camY, double camZ, Matrix4f projectionMatrix, Vector3fc skyColor) {
+        int camChunkX = Math.floorDiv(Mth.floor(camX), CLOUD_CHUNK_SIZE),
+            camChunkZ = Math.floorDiv(Mth.floor(camZ), CLOUD_CHUNK_SIZE);
+        double camOffsetX = camX - camChunkX * CLOUD_CHUNK_SIZE, camOffsetY = camY,
+               camOffsetZ = camZ - camChunkZ * CLOUD_CHUNK_SIZE;
+
+        poseStack.pushPose();
+        poseStack.translate(-camOffsetX, LOWER_CLOUD_HEIGHT - camOffsetY, -camOffsetZ);
+        Matrix4f pose = poseStack.last().pose();
+
+        RenderSystem.stencilFunc(GL11C.GL_NOTEQUAL, 1, 0xFF);
+        RenderSystem.disableCull();
+
+        ShaderProgram backingShader = VeilRenderSystem.setShader(ClinkerShaders.BETTER_CLOUD_LAYER_BACKING);
+        backingShader.bind();
+        backingShader.setDefaultUniforms(VertexFormat.Mode.QUADS, pose, projectionMatrix);
+        setCommonUniforms(backingShader, renderer, renderer.lastRenderRadius, skyColor, camChunkX, camChunkZ, camOffsetX, camOffsetZ, partialTick);
+        backingMesh.bind();
+        VeilRenderSystem.drawInstanced(backingMesh, 1);
+        VertexBuffer.unbind();
+
+        RenderSystem.enableCull();
+        RenderSystem.stencilFunc(GL11C.GL_ALWAYS, 0, 0xFF);
+
         poseStack.popPose();
+    }
+
+    private void setCommonUniforms(ShaderProgram shader, OthershoreCloudRenderer renderer,
+                                   float renderRadius, Vector3fc skyColor, int camChunkX, int camChunkZ, double camOffsetX, double camOffsetZ, float partialTick) {
+        shader.bindSamplers(0);
+        shader.getUniformSafe("CellSize").setInt(CLOUD_SIZE);
+        shader.getUniformSafe("ChunkCount").setInt(CLOUD_CHUNK_COUNT);
+        shader.getUniformSafe("ChunkSize").setInt(CLOUD_CHUNK_SIZE);
+        shader.getUniformSafe("CameraChunkOffset").setVector((float) camOffsetX, (float) camOffsetZ);
+        shader.getUniformSafe("CameraChunkPos").setVectorI(camChunkX, camChunkZ);
+        shader.getUniformSafe("SkyColor").setVector(skyColor.x(), skyColor.y(), skyColor.z(), 1.0F);
+        shader.getUniformSafe("TextureSize").setInt(ChunkedUpperLayerCloudRenderer.TEXTURE_SIZE);
+        shader.getUniformSafe("WindOffset").setFloat((float) (renderer.getWindOffset(partialTick) % ChunkedUpperLayerCloudRenderer.TEXTURE_SIZE));
+        shader.getUniformSafe("RenderRadius").setFloat(renderRadius);
     }
 
     private static final class CloudChunkVisibilityData {
@@ -172,7 +280,7 @@ public class BetterChunkedCloudLayerRenderer extends BillboardCloudRenderer {
             chunkOffsets.sort(Comparator.comparingDouble(offset -> sqrDistanceToChunk(0,0,offset)));
         }
 
-        void updateVisibility(Frustum frustum) {
+        void updateVisibility(Frustum frustum, int renderDistance) {
             int camChunkX = Math.floorDiv(Mth.floor(frustum.camX), CLOUD_CHUNK_SIZE),
                 camChunkZ = Math.floorDiv(Mth.floor(frustum.camZ), CLOUD_CHUNK_SIZE);
             double camOffsetX = frustum.camX - camChunkX * CLOUD_CHUNK_SIZE,
@@ -183,9 +291,14 @@ public class BetterChunkedCloudLayerRenderer extends BillboardCloudRenderer {
                    chunkCamOffsetZ = camOffsetZ / CLOUD_CHUNK_SIZE;
             visibleChunkOffsets.clear();
 
+            double chunkRenderDistance = (double) renderDistance / CLOUD_CHUNK_SIZE;
+            double compareDist = chunkRenderDistance + Mth.SQRT_OF_TWO*2;
+            compareDist *= compareDist;
             for (int i = 0; i < chunkOffsets.size(); i++) {
                 Vector2ic offset = chunkOffsets.get(i);
-                float hDist = Math.max((float) (Mth.length(offset.x(), offset.y()) / lodMaxDistances[MAXIMUM_LOD]) * 16.0F, 1.0F);
+                float dist = (float) sqrDistanceToChunk(chunkCamOffsetX,chunkCamOffsetZ,offset);
+                if (dist > compareDist) break;
+                float hDist = Math.max((Mth.sqrt(dist) / lodMaxDistances[MAXIMUM_LOD]) * 16.0F, 1.0F);
                 float radius = 3 * CLOUD_SIZE * hDist;
                 if (frustum.cubeInFrustum(
                         (offset.x() + 0) * CLOUD_CHUNK_SIZE - radius + frustumCamOffsetX,
@@ -199,15 +312,15 @@ public class BetterChunkedCloudLayerRenderer extends BillboardCloudRenderer {
 
             visibleChunkOffsets.sort(Comparator.comparingDouble(offset -> sqrDistanceToChunk(chunkCamOffsetX,chunkCamOffsetZ,offset)));
 
+            int visibleCount = 0;
             int lod = 0;
-            for (int i = 0; i < visibleChunkOffsets.size(); i++) {
-                Vector2ic offset = visibleChunkOffsets.get(i);
+            for (; visibleCount < visibleChunkOffsets.size(); visibleCount++) {
+                Vector2ic offset = visibleChunkOffsets.get(visibleCount);
                 double dist = Math.sqrt(sqrDistanceToChunk(chunkCamOffsetX,chunkCamOffsetZ,offset));
-                while (lod <= MAXIMUM_LOD && dist > lodMaxDistances[lod]) {
-                    visibleLodInstanceCounts[lod++] = i;
-                }
+                while (lod <= MAXIMUM_LOD && dist > lodMaxDistances[lod])
+                    visibleLodInstanceCounts[lod++] = visibleCount;
             }
-            while (lod <= MAXIMUM_LOD) visibleLodInstanceCounts[lod++] = visibleChunkOffsets.size();
+            while (lod <= MAXIMUM_LOD) visibleLodInstanceCounts[lod++] = visibleCount + 1;
 
             visibleStartLod = 0;
             while (visibleStartLod <= MAXIMUM_LOD && visibleLodInstanceCounts[visibleStartLod] == 0) {

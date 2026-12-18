@@ -1,7 +1,4 @@
 package birsy.clinker.common.entity;
-
-import birsy.clinker.client.render.world.cloud.OthershoreCloudRenderer;
-import birsy.clinker.client.render.world.cloud.UpperLayerCloudRenderer;
 import foundry.veil.api.client.render.light.data.PointLightData;
 import foundry.veil.api.client.render.light.renderer.LightRenderHandle;
 import net.minecraft.util.Mth;
@@ -32,7 +29,7 @@ public class RedLightningBoltEntity extends LightningBolt {
 
         RandomSource randomSource = RandomSource.create(this.getId());
 
-        float cloudHeight = UpperLayerCloudRenderer.UPPER_CLOUD_HEIGHT;
+        float cloudHeight = 300;
         float approximateSegmentHeight = 10;
 
         // generate the primary branch, from the bottom up

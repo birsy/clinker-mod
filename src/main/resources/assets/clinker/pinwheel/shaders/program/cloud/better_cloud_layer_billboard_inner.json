@@ -1,6 +1,9 @@
 {
-  "vertex": "clinker:cloud/better_cloud_billboard_layer",
+  "vertex": "clinker:cloud/better_cloud_layer_billboard",
   "fragment": "clinker:cloud/cloud_billboard",
+  "definitions": [
+    "SKIP_ALPHA"
+  ],
   "textures": {
     "CloudDensitySampler": {
       "type": "framebuffer",

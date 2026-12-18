@@ -1,6 +1,6 @@
 package birsy.clinker.client.render.world;
 
-import birsy.clinker.client.render.world.cloud.UpperLayerCloudRenderer;
+import birsy.clinker.client.render.world.cloud.ChunkedUpperLayerCloudRenderer;
 import birsy.clinker.common.world.level.weather.OthershoreWeatherSystem;
 import birsy.clinker.common.world.level.weather.types.StormApproachingWeather;
 import birsy.clinker.common.world.level.weather.types.StormWeather;
@@ -23,7 +23,7 @@ public class OthershoreStormRenderHelper {
 
     public static float getStormIntensity(double cameraY, OthershoreWeatherSystem weatherSystem, float partialTicks) {
         float yMultiplier = (float) Mth.smoothstep(Mth.clampedMap(cameraY,
-                UpperLayerCloudRenderer.LOWER_CLOUD_HEIGHT,  UpperLayerCloudRenderer.UPPER_CLOUD_HEIGHT, 1.0F, 0.0F));
+                ChunkedUpperLayerCloudRenderer.LOWER_CLOUD_HEIGHT,  ChunkedUpperLayerCloudRenderer.UPPER_CLOUD_HEIGHT, 1.0F, 0.0F));
         if (weatherSystem.getWeather() instanceof StormApproachingWeather) {
             return (float) Mth.smoothstep(Mth.clampedMap(StormApproachingWeather.getStormApproachProgress(weatherSystem, partialTicks),
                     0.923F, 0.94F, 0.0F, 1.0F)) * yMultiplier;

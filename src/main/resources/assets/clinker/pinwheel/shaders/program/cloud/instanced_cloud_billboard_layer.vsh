@@ -25,7 +25,7 @@ uniform float AlphaMultiplier;
 
 out vec2 texCoord;
 out vec4 vertexColor;
-out float billboardRadius;
+out vec2 billboardRadius;
 out float distance;
 out float centerDistance;
 out vec4 billboardRandom;
@@ -79,7 +79,7 @@ void main() {
 
     texCoord = TexCoord;
     vertexColor = vec4(cloudColor, cloudAlpha);
-    billboardRadius = radius;
+    billboardRadius = vec2(radius);
     distance = length(viewPos.xyz);
     centerDistance = -viewPos.z;
     billboardRandom = randoms;

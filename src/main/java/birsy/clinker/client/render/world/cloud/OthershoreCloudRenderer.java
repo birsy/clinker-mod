@@ -5,6 +5,7 @@ import birsy.clinker.client.render.ClinkerShaders;
 import birsy.clinker.client.render.world.OthershoreStormRenderHelper;
 import birsy.clinker.common.world.level.weather.ClientOthershoreWeatherSystem;
 import birsy.clinker.common.world.level.weather.OthershoreWeatherSystem;
+import birsy.clinker.core.Clinker;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
@@ -39,8 +40,9 @@ public class OthershoreCloudRenderer {
 
     public OthershoreCloudRenderer() {
         this.cloudRenderers = List.of(
-                new CloudRendererHolder(new ChunkedUpperLayerCloudRenderer()),
-                new CloudRendererHolder(new StormFrontCloudRenderer())
+                new CloudRendererHolder(new StormFrontCloudRenderer()),
+                //new CloudRendererHolder(new BetterChunkedCloudLayerRenderer())
+                new CloudRendererHolder(new ChunkedUpperLayerCloudRenderer())
         );
     }
 
@@ -108,6 +110,11 @@ public class OthershoreCloudRenderer {
         VeilRenderSystem.drawScreenQuad();
         ShaderProgram.unbind();
 
+        CloudHoleTracker tracker = CloudHoleTracker.getInstance();
+        if (tracker != null) {
+            tracker.updateFrame(partialTick);
+            tracker.bind();
+        }
 
         // cloud drawing process
         cloudFbo.bind(true);

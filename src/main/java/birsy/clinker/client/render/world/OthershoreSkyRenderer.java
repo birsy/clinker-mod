@@ -1,7 +1,7 @@
 package birsy.clinker.client.render.world;
 
 import birsy.clinker.client.render.ClinkerShaders;
-import birsy.clinker.client.render.world.cloud.UpperLayerCloudRenderer;
+import birsy.clinker.client.render.world.cloud.ChunkedUpperLayerCloudRenderer;
 import birsy.clinker.common.world.level.weather.ClientOthershoreWeatherSystem;
 import birsy.clinker.common.world.level.weather.OthershoreWeatherSystem;
 import birsy.clinker.core.Clinker;
@@ -96,8 +96,8 @@ public class OthershoreSkyRenderer {
 
 
         float aboveCloudsDarken = Mth.clampedMap((float) cameraPos.y,
-                UpperLayerCloudRenderer.LOWER_CLOUD_HEIGHT,
-                UpperLayerCloudRenderer.UPPER_CLOUD_HEIGHT,
+                ChunkedUpperLayerCloudRenderer.LOWER_CLOUD_HEIGHT,
+                ChunkedUpperLayerCloudRenderer.UPPER_CLOUD_HEIGHT,
                 1F, 0.7F);
 
         RenderSystem.setShaderFogColor(fogColor[0] * aboveCloudsDarken, fogColor[1] * aboveCloudsDarken, fogColor[2] * aboveCloudsDarken);

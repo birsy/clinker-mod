@@ -86,4 +86,24 @@ public class ClinkerParticleRenderTypes {
         public String toString() { return "clinker:FOOTPRINT"; }
     };
 
+    public static final ParticleRenderType DISTANT_STAR = new ParticleRenderType() {
+        @Override
+        public BufferBuilder begin(Tesselator tesselator, TextureManager textureManager) {
+            RenderSystem.depthMask(false); // no writing depth
+            RenderSystem.enableBlend();
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+
+            ShaderProgram shader = VeilRenderSystem.setShader(ClinkerShaders.PARTICLE_DISTANT_STAR);
+            shader.bind();
+            shader.bindSamplers(0);
+            shader.setDefaultUniforms(VertexFormat.Mode.QUADS);
+            shader.getUniformSafe("ScreenResolution").setVector(AdvancedFbo.getMainFramebuffer().getWidth(), AdvancedFbo.getMainFramebuffer().getHeight());
+            shader.setTexture("DiffuseDepthSampler", GL_TEXTURE_2D, AdvancedFbo.getMainFramebuffer().getDepthTextureAttachment().getId());
+
+            return tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
+        }
+
+        @Override
+        public String toString() { return "clinker:DISTANT_STAR"; }
+    };
 }

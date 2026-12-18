@@ -55,7 +55,7 @@ public class StormFrontCloudRenderer extends BillboardCloudRenderer {
         ).inflate(20.0);
     }
     private CloudPosition[] createInstanceData(int radius) {
-        final float height = (UpperLayerCloudRenderer.LOWER_CLOUD_HEIGHT - 20) - OthershoreGenerationConstants.SEA_HEIGHT;
+        final float height = (ChunkedUpperLayerCloudRenderer.LOWER_CLOUD_HEIGHT - 20) - OthershoreGenerationConstants.SEA_HEIGHT;
         final float depth = -120;
         List<CloudPosition> positions = new ArrayList<>();
         CubicBezierSpline spline = new CubicBezierSpline(
@@ -129,7 +129,7 @@ public class StormFrontCloudRenderer extends BillboardCloudRenderer {
         if (weatherSystem == null) return;
         if (!(weatherSystem.getWeather() instanceof StormApproachingWeather)) return;
 
-        float alphaAboveCloudHeight = (float) Mth.clampedMap(camY, UpperLayerCloudRenderer.LOWER_CLOUD_HEIGHT - 20, UpperLayerCloudRenderer.LOWER_CLOUD_HEIGHT, 1.0, 0.0);
+        float alphaAboveCloudHeight = (float) Mth.clampedMap(camY, ChunkedUpperLayerCloudRenderer.LOWER_CLOUD_HEIGHT - 20, ChunkedUpperLayerCloudRenderer.LOWER_CLOUD_HEIGHT, 1.0, 0.0);
         float alphaFromUndergroundness = AmbienceHandler.SURFACE_TRACKER.getAboveGroundFactor(1.0F);
         float alphaFromFade = OthershoreStormRenderHelper.getStormCloudAlpha(weatherSystem, partialTick);
         float fade = alphaFromFade * alphaAboveCloudHeight * alphaFromUndergroundness;

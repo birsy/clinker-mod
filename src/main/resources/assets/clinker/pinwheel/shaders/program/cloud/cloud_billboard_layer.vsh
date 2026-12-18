@@ -31,7 +31,7 @@ uniform vec2 LODThreshold;
 
 out vec2 texCoord;
 out vec4 vertexColor;
-out float billboardRadius;
+out vec2 billboardRadius;
 out float distance;
 out float centerDistance;
 out vec4 billboardRandom;
@@ -87,8 +87,9 @@ void main() {
         mix(lodScale, nextLodScale, lodEndFactor), Color.r
     );
     float radius = mix(10.0, 16.0, randoms.w) * scaleMultiplier;
+    float squash = 1.0 + (1.0 - abs(dot(normalize(Camera.IViewMat[2].xyz), vec3(0.0,1.0,0.0)))) * 0.5;
 
-    vec3 billboardOffset = normalize(TexCoord.x * Camera.IViewMat[0].xyz + TexCoord.y * Camera.IViewMat[1].xyz) * radius;
+    vec3 billboardOffset = normalize(TexCoord.x * Camera.IViewMat[0].xyz * squash + TexCoord.y * Camera.IViewMat[1].xyz) * radius;
     vec3 vertexPos = cameraSpaceCenter + billboardOffset;
     vec4 viewPos = ModelViewMat * vec4(vertexPos, 1.0);
     gl_Position  = ProjMat * viewPos;
@@ -101,7 +102,7 @@ void main() {
 
     texCoord = TexCoord;
     vertexColor = vec4(cloudColor, cloudAlpha);
-    billboardRadius = radius;
+    billboardRadius = vec2(radius);
     distance = length(viewPos.xyz);
     centerDistance = -viewPos.z;
     billboardRandom = randoms;

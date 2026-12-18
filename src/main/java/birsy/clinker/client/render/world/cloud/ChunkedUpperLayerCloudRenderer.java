@@ -140,13 +140,6 @@ public class ChunkedUpperLayerCloudRenderer extends BillboardCloudRenderer {
     }
 
     @Override
-    void preRender(OthershoreCloudRenderer renderer, ClientLevel level, int ticks, float partialTick, PoseStack poseStack, double camX, double camY, double camZ, Matrix4f projectionMatrix, Vector3fc skyColor) {
-        CloudHoleTracker tracker = CloudHoleTracker.getInstance();
-        if (tracker == null) return;
-        tracker.updateFrame(partialTick);
-    }
-
-    @Override
     void render(OthershoreCloudRenderer renderer, ClientLevel level, int ticks, float partialTick, PoseStack poseStack, double camX, double camY, double camZ, Matrix4f projectionMatrix, Vector3fc skyColor) {
         // don't draw the fancy clouds if we're underground
         // still draw the backing, though, in case you get a view of the sky somewhere

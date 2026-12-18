@@ -36,6 +36,7 @@ public class ClinkerParticles
     public static final Supplier<SimpleParticleType> FLY = register("fly");
     public static final Supplier<SimpleParticleType> FIRE_SPEW = register("fire_spew");
     public static final Supplier<SimpleParticleType> WRITHING_MAGGOT = register("writhing_maggot");
+    public static final Supplier<SimpleParticleType> DISTANT_STAR = register("distant_star");
 
     public static final Supplier<ParticleType<OrdnanceTrailParticle.Options>> ORDNANCE_TRAIL = register("ordnance_trail",
             false,
@@ -106,6 +107,7 @@ public class ClinkerParticles
             event.registerSpriteSet(FOOTPRINT.get(), FootprintParticle.Provider::new);
 
             event.registerSpecial(CHAIN_LIGHTNING_BOLT.get(), new ChainLightningBoltParticle.Provider());
+            event.registerSpecial(DISTANT_STAR.get(), new DistantStarParticle.Provider());
 
             registerDripParticle(event, DRIPPING_SALTPETRE.get(), ClinkerDripParticles::createSaltPetreDripHangParticle);
             registerDripParticle(event, FALLING_SALTPETRE.get(), ClinkerDripParticles::createSaltPetreDripFallParticle);
