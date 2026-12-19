@@ -41,8 +41,8 @@ public class OthershoreCloudRenderer {
     public OthershoreCloudRenderer() {
         this.cloudRenderers = List.of(
                 new CloudRendererHolder(new StormFrontCloudRenderer()),
-                new CloudRendererHolder(new BetterChunkedCloudLayerRenderer())
-                //new CloudRendererHolder(new ChunkedUpperLayerCloudRenderer())
+                //new CloudRendererHolder(new BetterChunkedCloudLayerRenderer())
+                new CloudRendererHolder(new ChunkedUpperLayerCloudRenderer())
         );
     }
 
