@@ -51,7 +51,7 @@ public class OthershoreTransitionHandler {
         }
 
         void begin() {
-            if (targetEntity instanceof ServerPlayer player) PacketDistributor.sendToPlayer(player, new ClientboundBlackOutPacket(false));
+            if (targetEntity instanceof ServerPlayer player) PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new ClientboundBlackOutPacket(player.getId(), false));
             CompletableFuture.supplyAsync(() -> targetLevel.getChunkSource().getGenerator().getBiomeSource().findBiomeHorizontal(
                     targetPos.getX(), targetPos.getY(), targetPos.getZ(), 120,
                     (holder) -> !holder.is(ClinkerTags.Biomes.AVOID_PLAYER_SPAWN),
@@ -80,7 +80,7 @@ public class OthershoreTransitionHandler {
                             targetEntity.getXRot(),
                             (entity) -> {
                                 if (entity instanceof ServerPlayer player)
-                                    PacketDistributor.sendToPlayer(player, new ClientboundBlackOutPacket(true));
+                                    PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new ClientboundBlackOutPacket(player.getId(), true));
                             }
                     )
             );

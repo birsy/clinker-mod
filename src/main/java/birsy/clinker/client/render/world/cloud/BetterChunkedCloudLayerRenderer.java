@@ -27,7 +27,7 @@ import java.util.function.Supplier;
 public class BetterChunkedCloudLayerRenderer extends BillboardCloudRenderer {
     static final GpuTimer PROFILER = new GpuTimer();
 
-    public static final int CLOUD_SIZE = 3, CLOUD_CHUNK_COUNT = 32,
+    public static final int CLOUD_SIZE = 2, CLOUD_CHUNK_COUNT = 32,
                             CLOUD_CHUNK_SIZE = CLOUD_SIZE * CLOUD_CHUNK_COUNT;
     public static final int MAXIMUM_LOD = Mth.log2(CLOUD_CHUNK_COUNT);
     public static final int LOWER_CLOUD_HEIGHT = 270, UPPER_CLOUD_HEIGHT = 300;
@@ -182,9 +182,10 @@ public class BetterChunkedCloudLayerRenderer extends BillboardCloudRenderer {
 
         PROFILER.timeEnd();
         frames++;
-        if (frames % 1000 == 0) {
-            //Clinker.LOGGER.info(visibilityData.visibleChunkOffsets.size());
-            //Clinker.LOGGER.info(PROFILER.getAverage() / 1000000.0);
+        if (frames % 5000 == 0) {
+            Clinker.LOGGER.info("clouds performance stats:");
+            Clinker.LOGGER.info(visibilityData.visibleChunkOffsets.size());
+            Clinker.LOGGER.info(PROFILER.getAverage() / 1000000.0);
             PROFILER.reset();
         }
     }
@@ -202,7 +203,7 @@ public class BetterChunkedCloudLayerRenderer extends BillboardCloudRenderer {
 
             VertexBuffer mesh = meshes[lod];
             mesh.bind();
-            //VeilRenderSystem.drawInstanced(mesh, instanceCount);
+            VeilRenderSystem.drawInstanced(mesh, instanceCount);
             VertexBuffer.unbind();
         }
     }

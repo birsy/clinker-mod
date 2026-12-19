@@ -24,7 +24,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.*;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
 
 @EventBusSubscriber(value = Dist.CLIENT, modid = Clinker.MOD_ID)
 public class ClinkerClientEventHandler {
@@ -54,6 +53,15 @@ public class ClinkerClientEventHandler {
         }
 
         BlackoutHandler.INSTANCE.tick();
+    }
+
+    @SubscribeEvent
+    public static void onRenderLivingEntityPre(RenderLivingEvent.Pre<?,?> event) {
+        BlackoutHandler.INSTANCE.transformEntityPre(event.getEntity(), event.getPoseStack(), event.getPartialTick());
+    }
+    @SubscribeEvent
+    public static void onRenderLivingEntityPost(RenderLivingEvent.Post<?,?> event) {
+        BlackoutHandler.INSTANCE.transformEntityPost(event.getEntity(), event.getPoseStack(), event.getPartialTick());
     }
 
     @SubscribeEvent

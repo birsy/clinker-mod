@@ -26,7 +26,7 @@ void main() {
 	float geometryDistance = length(screenToViewSpace(screenCoords, gl_FragCoord.z).xyz);
 	float distanceThroughGeometry = sceneDistance - geometryDistance;
 	float geoProximityFade = smoothstep(0.0, 15.0, distanceThroughGeometry);
-    geoProximityFade *= smoothstep(0.0, 15.0, geometryDistance);
+    geoProximityFade *= smoothstep(24.0, 48.0, geometryDistance);
 
     vec4 starTexture = texture(StarTextureSampler, texCoord);
     float starAlpha = mix(starTexture.r, starTexture.g, fanciness) + starTexture.b * vertexColor.a * 0.5;

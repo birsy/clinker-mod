@@ -24,9 +24,9 @@ public class ClinkerItemModelProvider extends ItemModelProvider {
         this.basicItem(ClinkerItems.SALTPETRE);
         this.basicItem(ClinkerItems.HERBAL_AMALGAM);
         this.basicItem(ClinkerItems.HERBAL_SPIRIT);
+        this.basicItem(ClinkerItems.MYSTERIOUS_BREW.get());
 
         this.handheldItem(ClinkerItems.PECULIAR_MIRROR.get());
-        this.handheldItem(ClinkerItems.MYSTERIOUS_BREW.get());
         this.handheldItem(ClinkerItems.PESTLE.get());
 
         this.basicItem(ClinkerItems.MUSIC_DISC_CODA);
