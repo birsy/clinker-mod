@@ -17,12 +17,14 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 @EventBusSubscriber(modid = Clinker.MOD_ID)
 public class HeatSystem extends SavedData {
     final ServerLevel level;
-    final ObjectList<HeatPacket> heatPackets = new ObjectArrayList<>();
+    final List<HeatPacket> heatPackets = new ArrayList<>();
 
     public HeatSystem(ServerLevel level) {
         this.level = level;
@@ -97,8 +99,8 @@ public class HeatSystem extends SavedData {
             packet.z += conductionDirection.getStepZ();
             packet.timeAlive++;
         }
-
         heatPackets.removeIf(HeatPacket::shouldRemove);
+        this.setDirty();
     }
 
     @Override

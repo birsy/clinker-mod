@@ -25,37 +25,29 @@ import org.joml.Matrix4f;
 
 import java.util.List;
 
-public class ImagePageElement extends PageElement {
+public record ImagePageElement( PageElementTransform transform, ResourceLocation texture, Colorc color, float u1, float v1, float u2, float v2) implements PageElement {
     public static final MapCodec<ImagePageElement> CODEC = RecordCodecBuilder.mapCodec(
             instance -> instance.group(
+                    PageElementTransform.CODEC.fieldOf("transform").forGetter(element -> element.transform),
                     ResourceLocation.CODEC.fieldOf("texture").forGetter(element -> element.texture),
-                    Codec.FLOAT.listOf(4, 4).optionalFieldOf("uv_coordinates", List.of(0.0F, 0.0F, 1.0F, 1.0F)).forGetter(element -> List.of(element.u1, element.v1, element.u2, element.v2)),
                     Color.ARGB_CODEC.optionalFieldOf("color", Color.WHITE).forGetter(element -> element.color),
-                    PageElementTransform.CODEC.fieldOf("transform").forGetter(element -> element.transform)
+                    Codec.FLOAT.listOf(4, 4).optionalFieldOf("uv_coordinates", List.of(0.0F, 0.0F, 1.0F, 1.0F)).forGetter(element -> List.of(element.u1, element.v1, element.u2, element.v2))
             ).apply(instance, ImagePageElement::new)
     );
     public static final StreamCodec<RegistryFriendlyByteBuf, ImagePageElement> STREAM_CODEC = StreamCodec.composite(
-            ResourceLocation.STREAM_CODEC, element -> element.texture,
-            ByteBufCodecs.FLOAT.apply(ByteBufCodecs.list(4)), element -> List.of(element.u1, element.v1, element.u2, element.v2),
-            ExtraByteBufCodecs.COLOR, element -> element.color,
             PageElementTransform.STREAM_CODEC, element -> element.transform,
+            ResourceLocation.STREAM_CODEC, element -> element.texture,
+            ExtraByteBufCodecs.COLOR, element -> element.color,
+            ByteBufCodecs.FLOAT.apply(ByteBufCodecs.list(4)), element -> List.of(element.u1, element.v1, element.u2, element.v2),
             ImagePageElement::new
     );
 
-    final ResourceLocation texture;
-    final float u1, v1, u2, v2;
-    final Colorc color;
-
-    public ImagePageElement(ResourceLocation texture, List<Float> textureCoordinates, Colorc color, PageElementTransform transform) {
-        this(texture, textureCoordinates.get(0), textureCoordinates.get(1), textureCoordinates.get(2), textureCoordinates.get(3), color, transform);
+    public ImagePageElement {
+        texture = texture.getPath().startsWith("textures/") ? texture : texture.withPrefix("textures/page/");
     }
 
-    public ImagePageElement(ResourceLocation texture, float u1, float v1, float u2, float v2, Colorc color, PageElementTransform transform) {
-        super(transform);
-        this.texture = texture.getPath().startsWith("textures/") ? texture : texture.withPrefix("textures/page/");
-        this.u1 = u1; this.v1 = v1;
-        this.u2 = u2; this.v2 = v2;
-        this.color = color;
+    public ImagePageElement(PageElementTransform transform, ResourceLocation texture, Colorc color, List<Float> textureCoordinates) {
+        this(transform, texture, color, textureCoordinates.get(0), textureCoordinates.get(1), textureCoordinates.get(2), textureCoordinates.get(3));
     }
 
     public void drawToAtlas(MultiBufferSource bufferSource, Matrix4f matrix, int atlasOffsetX, int atlasOffsetY) {
@@ -69,21 +61,21 @@ public class ImagePageElement extends PageElement {
 
         RenderType renderType = VeilRenderType.get(ClinkerRenderTypes.PAGE, this.texture);
         VertexConsumer vertexConsumer = bufferSource.getBuffer(renderType);
+        int colorArgb = this.color.argb();
         vertexConsumer.addVertex(matrix, -halfWidth, -halfHeight, 0)
                       .setUv(this.u1, this.v1)
-                      .setColor(this.color.argb());
-        vertexConsumer.addVertex(matrix, -halfWidth,  halfHeight, 0)
+                      .setColor(colorArgb);
+        vertexConsumer.addVertex(matrix, -halfWidth, halfHeight, 0)
                       .setUv(this.u1, this.v2)
-                      .setColor(this.color.argb());
-        vertexConsumer.addVertex(matrix,  halfWidth,  halfHeight, 0)
+                      .setColor(colorArgb);
+        vertexConsumer.addVertex(matrix, halfWidth, halfHeight, 0)
                       .setUv(this.u2, this.v2)
-                      .setColor(this.color.argb());
-        vertexConsumer.addVertex(matrix,  halfWidth, -halfHeight, 0)
+                      .setColor(colorArgb);
+        vertexConsumer.addVertex(matrix, halfWidth, -halfHeight, 0)
                       .setUv(this.u2, this.v1)
-                      .setColor(this.color.argb());
+                      .setColor(colorArgb);
     }
 
-    @Override
     public PageElementType<?> type() {
         return ClinkerPageElementTypes.IMAGE.get();
     }

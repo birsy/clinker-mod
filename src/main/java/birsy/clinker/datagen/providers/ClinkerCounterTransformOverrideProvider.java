@@ -1,6 +1,7 @@
 package birsy.clinker.datagen.providers;
 
 import birsy.clinker.core.Clinker;
+import birsy.clinker.core.registry.ClinkerItems;
 import birsy.clinker.datagen.custom.CounterTransformOverrideProvider;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
@@ -23,7 +24,8 @@ public class ClinkerCounterTransformOverrideProvider extends CounterTransformOve
                         Items.GLASS_BOTTLE,
                         Items.EXPERIENCE_BOTTLE,
                         Items.HONEY_BOTTLE,
-                        Items.OMINOUS_BOTTLE
+                        Items.OMINOUS_BOTTLE,
+                        ClinkerItems.MYSTERIOUS_BREW
                 ).transform(new Matrix4f().translate(0F, 0.1F, 0F))
                 .stackOffset(0F)
                 .stackOffsetRandom(0.05F, 0.03F, 0.05F)

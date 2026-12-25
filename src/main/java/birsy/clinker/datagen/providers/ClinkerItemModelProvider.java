@@ -32,6 +32,7 @@ public class ClinkerItemModelProvider extends ItemModelProvider {
         this.basicItem(ClinkerItems.MUSIC_DISC_CODA);
 
         this.basicItem(ClinkerItems.CORPSE_LILY_SEEDS);
+        this.basicItem(ClinkerItems.HEAT_DUCT);
 
         this.spawnEggItem(ClinkerItems.GNOMAD_SPAWN_EGG.get());
         this.spawnEggItem(ClinkerItems.GNOMAD_RUNT_SPAWN_EGG.get());

@@ -57,6 +57,8 @@ public class ClinkerCreativeModeTabs {
         pOutput.accept(FERMENTATION_BARREL.get());
         pOutput.accept(BLANK_SARCOPHAGUS.get());
         pOutput.accept(STOVE.get());
+        pOutput.accept(HEAT_DUCT.get());
+
         pOutput.accept(LEAD_BLOCK.get());
         pOutput.accept(RAW_LEAD_BLOCK.get());
         pOutput.accept(SODIUM_LANTERN.get());

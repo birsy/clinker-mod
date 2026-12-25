@@ -120,7 +120,8 @@ public class ClinkerClientEventHandler {
 
                 if (PageAtlas.INSTANCE != null) {
                     float[] uvs = new float[4];
-                    Page.PageLayout layout = handStack.get(ClinkerDataComponents.PAGE).page().value().getLayout(Minecraft.getInstance().getLanguageManager().getSelected());
+                    Page.PageLayout layout = handStack.get(ClinkerDataComponents.PAGE).page().value()
+                            .getLayout(Minecraft.getInstance().getLanguageManager().getSelected());
                     PageAtlas.INSTANCE.tryReserveLayoutLocation(layout, 999, uvs);
                     float halfWidth = ((float) Page.PAGE_WIDTH / Page.PAGE_HEIGHT),
                           halfHeight = 1.0F;

@@ -36,6 +36,11 @@ public class ClinkerBlocks
     public static final DeferredBlock<Block> STOVE_DUMMY = createBlockNoItem("stove_dummy", () -> new StoveBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BRICKS).sound(SoundType.NETHER_BRICKS)));
     public static final DeferredBlock<Block> STOVE_CHIMNEY = createBlockNoItem("stove_chimney", () -> new StoveChimneyBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BRICKS).sound(SoundType.NETHER_BRICKS).noOcclusion()));
 
+    private static final BlockBehaviour.Properties HEAT_DUCT_PROPERTIES =
+            BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(0.5F).sound(SoundType.COPPER_GRATE).noOcclusion();
+    public static final DeferredBlock<Block> HEAT_DUCT_INPUT = createBlockNoItem("heat_duct_input", () -> new HeatDuctBlock.Input(HEAT_DUCT_PROPERTIES));
+    public static final DeferredBlock<Block> HEAT_DUCT_OUTPUT = createBlockNoItem("heat_duct_output", () -> new HeatDuctBlock.Output(HEAT_DUCT_PROPERTIES));
+
     public static final DeferredBlock<Block> MORTAR = createBlock("mortar",
             () -> new MortarBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.POLISHED_BASALT).noOcclusion().pushReaction(PushReaction.DESTROY)));
 

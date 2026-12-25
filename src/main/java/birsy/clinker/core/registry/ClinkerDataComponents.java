@@ -3,11 +3,9 @@ package birsy.clinker.core.registry;
 import birsy.clinker.common.item.components.*;
 import birsy.clinker.common.ordnance.OrdnanceModifierSet;
 import birsy.clinker.core.Clinker;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.util.Unit;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.function.Supplier;
@@ -63,5 +61,12 @@ public class ClinkerDataComponents {
             builder -> builder
                     .networkSynchronized(CrossbowAttachment.STREAM_CODEC)
                     .persistent(CrossbowAttachment.CODEC)
+    );
+
+    // heat duct block item
+    public static final Supplier<DataComponentType<InProgressHeatDuct>> IN_PROGRESS_HEAT_DUCT = DATA_COMPONENT_TYPES.registerComponentType(
+            "in_progress_heat_duct",
+            builder -> builder.networkSynchronized(InProgressHeatDuct.STREAM_CODEC)
+                              .persistent(InProgressHeatDuct.CODEC)
     );
 }

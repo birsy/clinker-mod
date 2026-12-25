@@ -28,36 +28,38 @@ import org.joml.Matrix4f;
 
 import java.util.*;
 
-public class TextPageElement extends PageElement {
+public class TextPageElement implements PageElement {
     public static final MapCodec<TextPageElement> CODEC = RecordCodecBuilder.mapCodec(
             instance -> instance.group(
+                    PageElementTransform.CODEC.fieldOf("transform").forGetter(element -> element.transform),
                     ResourceLocation.CODEC.fieldOf("text").forGetter(element -> element.text),
                     Codec.FLOAT.optionalFieldOf("text_size", 1.0F).forGetter(element -> element.textSize),
                     Codec.FLOAT.optionalFieldOf("text_wiggle", 0.0F).forGetter(element -> element.textWiggle),
                     Codec.FLOAT.optionalFieldOf("line_height_multiplier", 1.0F).forGetter(element -> element.lineHeightMultiplier),
-                    Codec.BOOL.optionalFieldOf("blended", true).forGetter(element -> element.blended),
-                    PageElementTransform.CODEC.fieldOf("transform").forGetter(element -> element.transform)
+                    Codec.BOOL.optionalFieldOf("blended", true).forGetter(element -> element.blended)
             ).apply(instance, TextPageElement::new)
     );
     public static final StreamCodec<RegistryFriendlyByteBuf, TextPageElement> STREAM_CODEC = StreamCodec.composite(
+            PageElementTransform.STREAM_CODEC, element -> element.transform,
             ResourceLocation.STREAM_CODEC, element -> element.text,
             ByteBufCodecs.FLOAT, element -> element.textSize,
             ByteBufCodecs.FLOAT, element -> element.textWiggle,
             ByteBufCodecs.FLOAT, element -> element.lineHeightMultiplier,
             ByteBufCodecs.BOOL, element -> element.blended,
-            PageElementTransform.STREAM_CODEC, element -> element.transform,
             TextPageElement::new
     );
 
     private static final int[][] BLENDED_OFFSETS = {{-1, 0}, {1, 0}, {0, 1}};
 
+    final PageElementTransform transform;
     final ResourceLocation text;
     final float textSize, textWiggle, lineHeightMultiplier;
     final boolean blended;
+
     public List<FormattedCharSequence> formattedText;
 
-    public TextPageElement(ResourceLocation text, float textSize, float textWiggle, float lineHeightMultiplier, boolean blended, PageElementTransform transform) {
-        super(transform);
+    public TextPageElement(PageElementTransform transform, ResourceLocation text, float textSize, float textWiggle, float lineHeightMultiplier, boolean blended) {
+        this.transform = transform;
         this.text = text;
         this.textSize = textSize;
         this.textWiggle = textWiggle;
@@ -120,11 +122,13 @@ public class TextPageElement extends PageElement {
             case "i" -> style = style.withItalic(!isClosing);
             case "u" -> style = style.withUnderlined(!isClosing);
             case "s" -> style = style.withStrikethrough(!isClosing);
-
             default -> {
                 if (tag.startsWith("color")) {
                     if (!isClosing) {
-                        int color = Integer.parseInt(tag.substring("color=".length()), 16);
+                        if (!tag.startsWith("color=")) break;
+                        int color = 0;
+                        try { color = Integer.parseInt(tag.substring("color=".length()), 16); }
+                        catch (NumberFormatException e) { break; }
                         colorStack.push(color);
                         style = style.withColor(color);
                     } else if (colorStack.size() > 1) {
@@ -133,7 +137,9 @@ public class TextPageElement extends PageElement {
                     }
                 } else if (tag.startsWith("font")) {
                     if (!isClosing) {
-                        ResourceLocation font = ResourceLocation.parse(tag.substring("font=".length()));
+                        if (!tag.startsWith("font=")) break;
+                        ResourceLocation font = ResourceLocation.tryParse(tag.substring("font=".length()));
+                        if (font == null) break;
                         fontStack.push(font);
                         style = style.withFont(font);
                     } else if (fontStack.size() > 1) {
@@ -143,20 +149,14 @@ public class TextPageElement extends PageElement {
                 }
             }
         }
-
         return style;
-    }
-
-    @Override
-    public PageElementType<?> type() {
-        return ClinkerPageElementTypes.TEXT.get();
     }
 
     @Override
     public void drawToAtlas(MultiBufferSource bufferSource, Matrix4f matrix, int atlasOffsetX, int atlasOffsetY) {
         Clinker.FONT_WIGGLINESS = this.textWiggle;
         this.resolveFormattedText();
-        float halfWidth  = this.transform.width() * 0.5F,
+        float halfWidth = this.transform.width() * 0.5F,
               halfHeight = this.transform.height() * 0.5F;
 
         matrix.identity();
@@ -199,5 +199,15 @@ public class TextPageElement extends PageElement {
         }
 
         Clinker.FONT_WIGGLINESS = 0.0F;
+    }
+
+    @Override
+    public PageElementTransform transform() {
+        return this.transform;
+    }
+
+    @Override
+    public PageElementType<?> type() {
+        return ClinkerPageElementTypes.TEXT.get();
     }
 }

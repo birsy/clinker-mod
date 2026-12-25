@@ -2,25 +2,15 @@ package birsy.clinker.common.page;
 
 import birsy.clinker.common.page.elements.ImagePageElement;
 import birsy.clinker.core.Clinker;
-import birsy.clinker.core.registry.ClinkerDynamicRegistries;
-import birsy.clinker.core.registry.ClinkerRegistries;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import foundry.veil.api.client.color.Color;
-import net.minecraft.core.Holder;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.RegistryFileCodec;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.level.block.entity.BannerPattern;
-import net.minecraft.resources.ResourceKey;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
 
@@ -28,7 +18,7 @@ public class Page {
     public static final Map<Page, ResourceKey<Page>> KEY_LOOKUP = new HashMap<>();
 
     public static final PageLayout FALLBACK_LAYOUT = new PageLayout(List.of(
-       new ImagePageElement(Clinker.resource("textures/page/test.png"), List.of(0F, 0F, 1F, 1F), Color.WHITE, new PageElementTransform(0, 0, 256, 256, 0, 0))
+       new ImagePageElement(new PageElementTransform(0, 0, 256, 256, 0, 0), Clinker.resource("textures/page/test.png"), Color.WHITE, List.of(0F, 0F, 1F, 1F))
     ));
     public static final Page BLANK_PAGE = new Page("page.clinker.title.blank", FALLBACK_LAYOUT, List.of());
     public static final int PAGE_WIDTH = 300, PAGE_HEIGHT = 400;
@@ -106,7 +96,7 @@ public class Page {
                 PageLayout::new);
 
         public PageLayout(List<PageElement> elements) {
-            this(ImmutableList.sortedCopyOf(Comparator.comparingInt(element -> element.transform.renderOrder()), elements));
+            this(ImmutableList.sortedCopyOf(Comparator.comparingInt(element -> element.transform().renderOrder()), elements));
         }
     }
 

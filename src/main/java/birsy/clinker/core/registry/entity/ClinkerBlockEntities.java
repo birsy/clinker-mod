@@ -49,6 +49,11 @@ public class ClinkerBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SodiumLanternBlockEntity>> SODIUM_LANTERN = BLOCK_ENTITY_TYPES.register("sodium_lantern",
             () -> BlockEntityType.Builder.of(SodiumLanternBlockEntity::new, ClinkerBlocks.SODIUM_LANTERN.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HeatDuctBlockEntity.Input>> HEAT_DUCT_INPUT = BLOCK_ENTITY_TYPES.register("heat_duct_input",
+            () -> BlockEntityType.Builder.of(HeatDuctBlockEntity.Input::new, ClinkerBlocks.HEAT_DUCT_INPUT.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HeatDuctBlockEntity.Output>> HEAT_DUCT_OUTPUT = BLOCK_ENTITY_TYPES.register("heat_duct_output",
+            () -> BlockEntityType.Builder.of(HeatDuctBlockEntity.Output::new, ClinkerBlocks.HEAT_DUCT_OUTPUT.get()).build(null));
+
     public static void registerTileEntityRenderers() {
         BlockEntityRenderers.register(ClinkerBlockEntities.FERMENTATION_BARREL.get(), FermentationBarrelRenderer::new);
         BlockEntityRenderers.register(ClinkerBlockEntities.SARCOPHAGUS_INNARDS.get(), SarcophagusInnardsRenderer::new);
@@ -59,6 +64,7 @@ public class ClinkerBlockEntities {
         BlockEntityRenderers.register(ClinkerBlockEntities.PRESSURE_COOKER.get(), PressureCookerRenderer::new);
         BlockEntityRenderers.register(ClinkerBlockEntities.EMBEDDED_AMBER.get(), EmbeddedAmberRenderer::new);
         BlockEntityRenderers.register(ClinkerBlockEntities.SODIUM_LANTERN.get(), SodiumLanternRenderer::new);
+        BlockEntityRenderers.register(ClinkerBlockEntities.HEAT_DUCT_OUTPUT.get(), HeatDuctBlockEntityRenderer::new);
     }
 
     @SubscribeEvent

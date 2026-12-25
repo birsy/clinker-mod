@@ -37,7 +37,7 @@ file="META-INF/accesstransformer.cfg"
 [[dependencies.${mod_id}]]
     modId="veil"
     type = "required"
-    versionRange="[1.0,)"
+    versionRange="[4.5,)"
     ordering="BEFORE"
     side="BOTH"
 [[dependencies.${mod_id}]]

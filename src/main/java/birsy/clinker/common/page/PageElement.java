@@ -10,19 +10,14 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import org.joml.Matrix4f;
 
-public abstract class PageElement {
-    public static final Codec<PageElement> CODEC = ClinkerRegistries.PAGE_ELEMENT_TYPE_REGISTRY
+public interface PageElement {
+    Codec<PageElement> CODEC = ClinkerRegistries.PAGE_ELEMENT_TYPE_REGISTRY
             .byNameCodec()
             .dispatch(PageElement::type, PageElementType::codec);
-    public static final StreamCodec<RegistryFriendlyByteBuf, PageElement> STREAM_CODEC =
+    StreamCodec<RegistryFriendlyByteBuf, PageElement> STREAM_CODEC =
             ByteBufCodecs.registry(ClinkerRegistries.PAGE_ELEMENT_TYPE_REGISTRY_KEY)
                          .dispatch(PageElement::type, PageElementType::streamCodec);
-    public final PageElementTransform transform;
-    public PageElement(PageElementTransform transform) {
-        this.transform = transform;
-    }
-
-    public abstract PageElementType<?> type();
-
-    public abstract void drawToAtlas(MultiBufferSource bufferSource, Matrix4f matrix, int atlasOffsetX, int atlasOffsetY);
+    void drawToAtlas(MultiBufferSource bufferSource, Matrix4f matrix, int atlasOffsetX, int atlasOffsetY);
+    PageElementTransform transform();
+    PageElementType<?> type();
 }

@@ -162,6 +162,8 @@ public class ClinkerItems
 
     public static final DeferredItem<Item> CORPSE_LILY_SEEDS = ITEMS.register("corpse_lily_seeds", () -> new ItemNameBlockItem(ClinkerBlocks.CORPSE_LILY_BUD.get(), new Item.Properties()));
 
+    public static final DeferredItem<Item> HEAT_DUCT = ITEMS.register("heat_duct", () -> new HeatDuctBlockItem(new Item.Properties()));
+
     // spawn eggs
     public static final DeferredItem<DeferredSpawnEggItem> GNOMAD_SPAWN_EGG = ITEMS.register("gnomad_spawn_egg",
             () -> new DeferredSpawnEggItem(ClinkerEntities.GNOMAD, 0x61534b, 0xc5b1a9, new Item.Properties()));
