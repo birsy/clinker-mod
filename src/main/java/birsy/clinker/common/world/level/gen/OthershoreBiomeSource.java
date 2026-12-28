@@ -285,12 +285,15 @@ public class OthershoreBiomeSource extends BiomeSource {
     public Holder<Biome> getSurfaceBiome(int qX, int qZ) {
         return biomeByProtoBiomeId[surfaceBiomeResolver.getProtoBiome(qX, qZ).id];
     }
-    public Holder<Biome> getNoiseBiome(int qX, int qY, int qZ, @Nullable BiomeCache2d surfaceBiomeCache) {
+    public Holder<Biome> modifySurfaceBiome(int qX, int qY, int qZ, Holder<Biome> surfaceBiome, Holder<Biome> groundBiome) {
         if (qY < 0) return aquifer;
-        Holder<Biome> surfaceBiome = surfaceBiomeCache == null ? getSurfaceBiome(qX, qZ) : surfaceBiomeCache.retrieve(qX, qZ);
-        int baseHeight = BiomeGenerationInfo.fromBiome(surfaceBiome).shaper().baseHeight;
+        int baseHeight = BiomeGenerationInfo.fromBiome(groundBiome).shaper().baseHeight;
         if (qY < QuartPos.fromBlock(baseHeight) - 4) return underground;
         return surfaceBiome;
+    }
+    public Holder<Biome> getNoiseBiome(int qX, int qY, int qZ, @Nullable BiomeCache2d surfaceBiomeCache) {
+        Holder<Biome> surfaceBiome = surfaceBiomeCache == null ? getSurfaceBiome(qX, qZ) : surfaceBiomeCache.retrieve(qX, qZ);
+        return modifySurfaceBiome(qX, qY, qZ, surfaceBiome, surfaceBiome);
     }
     public Set<Holder<Biome>> getBiomesWithin(int bX1, int bY1, int bZ1, int bX2, int bY2, int bZ2) {
         int minQX = QuartPos.fromBlock(Math.min(bX1, bX2)),

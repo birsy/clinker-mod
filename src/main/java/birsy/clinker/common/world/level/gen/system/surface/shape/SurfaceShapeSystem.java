@@ -126,23 +126,22 @@ public class SurfaceShapeSystem {
     }
 
     private static BoundaryInfo[] scanAllBiomeBoundaries(int startQX, int startQZ, List<Holder<Biome>> targets, BiomeCache2d surfaceBiomes) {
-        int n = targets.size();
+        int biomeCount = targets.size();
         Holder<Biome> startBiome = surfaceBiomes.retrieve(startQX, startQZ);
 
-        boolean[] insideBiome = new boolean[n];
-        boolean[] resolved = new boolean[n];
-        int[] closestQX = new int[n];
-        int[] closestQZ = new int[n];
+        boolean[] insideBiome = new boolean[biomeCount], resolved = new boolean[biomeCount];
+        int[] closestQX = new int[biomeCount], closestQZ = new int[biomeCount];
         Arrays.fill(closestQX, Integer.MAX_VALUE);
 
-        for (int b = 0; b < n; b++) insideBiome[b] = (startBiome == targets.get(b));
+        for (int b = 0; b < biomeCount; b++)
+            insideBiome[b] = (startBiome == targets.get(b));
 
-        int remaining = n;
+        int remaining = biomeCount;
         for (int i = 0; i < SAMPLE_OFFSETS.length && remaining > 0; i += 2) {
             int qX = startQX + SAMPLE_OFFSETS[i], qZ = startQZ + SAMPLE_OFFSETS[i + 1];
             Holder<Biome> found = surfaceBiomes.retrieve(qX, qZ);
 
-            for (int b = 0; b < n; b++) {
+            for (int b = 0; b < biomeCount; b++) {
                 if (resolved[b]) continue;
                 boolean isBoundary = insideBiome[b] == (found != targets.get(b));
                 if (isBoundary) {
@@ -154,8 +153,9 @@ public class SurfaceShapeSystem {
             }
         }
 
-        BoundaryInfo[] result = new BoundaryInfo[n];
-        for (int b = 0; b < n; b++) result[b] = new BoundaryInfo(closestQX[b], closestQZ[b], insideBiome[b]);
+        BoundaryInfo[] result = new BoundaryInfo[biomeCount];
+        for (int b = 0; b < biomeCount; b++)
+            result[b] = new BoundaryInfo(closestQX[b], closestQZ[b], insideBiome[b]);
         return result;
     }
 }

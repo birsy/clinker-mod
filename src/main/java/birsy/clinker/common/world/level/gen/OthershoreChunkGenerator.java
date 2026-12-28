@@ -49,6 +49,8 @@ import net.minecraft.world.level.levelgen.PositionalRandomFactory;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+import org.joml.Vector2i;
+import org.joml.Vector2ic;
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -129,23 +131,72 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
         );
     }
 
-    private ChunkAccess doBiomeFillTask(OthershoreBiomeSource othershoreBiomeSource, Blender blender, RandomState randomState, StructureManager structureManager, ChunkAccess chunk) {
+    private static final int BIOME_SPREAD_RADIUS = 32, QUART_BIOME_SPREAD_RADIUS = QuartPos.fromBlock(BIOME_SPREAD_RADIUS);
+    private static final List<Vector2ic> BIOME_SPREAD_OFFSETS = Util.make(() -> {
+        ArrayList<Vector2ic> list = new ArrayList<>();
+        for (int x = -QUART_BIOME_SPREAD_RADIUS; x <= QUART_BIOME_SPREAD_RADIUS; x++) {
+            for (int z = -QUART_BIOME_SPREAD_RADIUS; z <= QUART_BIOME_SPREAD_RADIUS; z++) {
+                if (x == 0 && z == 0) continue;
+                if (Mth.length(x, z) > QUART_BIOME_SPREAD_RADIUS) continue;
+                list.add(new Vector2i(x, z));
+            }
+        }
+        list.sort(Comparator.comparingDouble(Vector2ic::length));
+        return list;
+    });
+    private record SurfaceBiomeSpan(Holder<Biome> biome, int startHeight) {}
+    private static List<SurfaceBiomeSpan>[] createSurfaceBiomeColumns(BiomeCache2d surfaceBiomes, ChunkPos chunkPos) {
+        int minQuartX = QuartPos.fromBlock(chunkPos.getMinBlockX());
+        int minQuartZ = QuartPos.fromBlock(chunkPos.getMinBlockZ());
+        int size = QuartPos.fromSection(1);
+
+        List<SurfaceBiomeSpan>[] map = new List[size * size];
+
+        for (int qX = 0; qX < size; qX++) {
+            for (int qZ = 0; qZ < size; qZ++) {
+                int x = minQuartX + qX, z = minQuartZ + qZ;
+
+                List<SurfaceBiomeSpan> column = new ArrayList<>(3);
+                Holder<Biome> own = surfaceBiomes.retrieve(x, z);
+                column.add(new SurfaceBiomeSpan(own, Integer.MIN_VALUE));
+                int top = BiomeGenerationInfo.fromBiome(own).shaper().maxSurfaceY;
+
+                for (Vector2ic offset : BIOME_SPREAD_OFFSETS) {
+                    Holder<Biome> other = surfaceBiomes.retrieve(x + offset.x(), z + offset.y());
+                    int otherTop = BiomeGenerationInfo.fromBiome(other).shaper().maxSurfaceY;
+
+                    if (otherTop > top) {
+                        column.add(new SurfaceBiomeSpan(other, top + 1));
+                        top = otherTop;
+                    }
+                }
+
+                map[qX * size + qZ] = column;
+            }
+        }
+        return map;
+    }
+    private static Holder<Biome> biomeInColumn(List<SurfaceBiomeSpan> column, int y) {
+        for (int i = column.size() - 1; i > 0; i--) {
+            if (y >= column.get(i).startHeight()) return column.get(i).biome();
+        }
+        return column.get(0).biome();
+    }
+
+    private ChunkAccess doBiomeFillTask(OthershoreBiomeSource biomeSource, Blender blender, RandomState randomState, StructureManager structureManager, ChunkAccess chunk) {
         ChunkPos chunkPos = chunk.getPos();
         int minX = chunkPos.getMinBlockX(),
             minY = chunk.getMinBuildHeight(),
             minZ = chunkPos.getMinBlockZ();
-
-        SynthesizerCache cache = this.synthesizerCacheForChunk(chunk, randomState, chunkPos);
-        WorldFeaturePlacementContext wfrContext = new WorldFeaturePlacementContext(this, this.getBiomeSource(), chunk, randomState);
-        WorldFeatureGenerationContext wfgContext = new WorldFeatureGenerationContext(wfrContext, chunkPos, cache);
-        WorldFeatureSet worldFeatures = ((MetaChunkMapHolder) (Object) randomState).clinker$metaChunkMap()
-                .getWorldFeatures(minX, minZ, wfrContext);
-
-        List<ModifiesBiome> biomeModifyingWorldFeatures = worldFeatures.byCapability(ClinkerWorldFeatureCapabilities.MODIFIES_BIOME.get());
-
-        BiomeCache2d surfaceBiomes = this.getSurfaceBiomeCacheForChunk(minX, minZ);
-
         int sectionQuartSize = QuartPos.fromSection(1);
+
+        int minQX = QuartPos.fromBlock(minX), minQZ = QuartPos.fromBlock(minZ);
+        int padding = QUART_BIOME_SPREAD_RADIUS;
+        BiomeCache2d surfaceBiomes = biomeSource.createSurfaceBiomeCache(
+                minQX - padding, minQZ - padding,
+                minQX + sectionQuartSize + padding, minQZ + sectionQuartSize + padding);
+        List<SurfaceBiomeSpan>[] spreadSurfaceBiomes = createSurfaceBiomeColumns(surfaceBiomes, chunkPos);
+
         for (int section = chunk.getMinSection(); section < chunk.getMaxSection(); section++) {
             LevelChunkSection levelchunksection = chunk.getSection(chunk.getSectionIndexFromSectionY(section));
             PalettedContainer<Holder<Biome>> palettedcontainer = (PalettedContainer<Holder<Biome>>) levelchunksection.getBiomes();
@@ -159,11 +210,12 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
                     for (int qZ = 0; qZ < sectionQuartSize; qZ++) {
                         int globalBlockZ = QuartPos.toBlock(qZ) + minZ;
                         int globalQuartZ = QuartPos.fromBlock(globalBlockZ);
-
-                        Holder<Biome> biome = othershoreBiomeSource.getNoiseBiome(
-                                globalQuartX, globalQuartY, globalQuartZ, surfaceBiomes
+                        List<SurfaceBiomeSpan> column = spreadSurfaceBiomes[qX * sectionQuartSize + qZ];
+                        Holder<Biome> biome = biomeSource.modifySurfaceBiome(
+                                globalQuartX, globalQuartY, globalQuartZ,
+                                biomeInColumn(column, globalBlockY),
+                                column.getFirst().biome()
                         );
-
                         palettedcontainer.getAndSetUnchecked(qX, qY, qZ, biome);
                     }
                 }
@@ -171,6 +223,12 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
             levelchunksection.biomes = palettedcontainer;
         }
 
+        SynthesizerCache cache = this.synthesizerCacheForChunk(chunk, randomState, chunkPos);
+        WorldFeaturePlacementContext wfrContext = new WorldFeaturePlacementContext(this, this.getBiomeSource(), chunk, randomState);
+        WorldFeatureGenerationContext wfgContext = new WorldFeatureGenerationContext(wfrContext, chunkPos, cache);
+        WorldFeatureSet worldFeatures = ((MetaChunkMapHolder) (Object) randomState).clinker$metaChunkMap()
+                .getWorldFeatures(minX, minZ, wfrContext);
+        List<ModifiesBiome> biomeModifyingWorldFeatures = worldFeatures.byCapability(ClinkerWorldFeatureCapabilities.MODIFIES_BIOME.get());
         for (ModifiesBiome worldFeature : biomeModifyingWorldFeatures)
             worldFeature.modifyBiomes(chunk, surfaceBiomes, wfgContext);
 
@@ -486,15 +544,6 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
     @Override
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
         super.applyBiomeDecoration(level, chunk, structureManager);
-    }
-
-    private BiomeCache2d getSurfaceBiomeCacheForChunk(int minX, int minZ) {
-        int sectionQuartSize = QuartPos.fromSection(1);
-        int minQX = QuartPos.fromBlock(minX), minQZ = QuartPos.fromBlock(minZ);
-        int padding = 0;
-        return this.getBiomeSource().createSurfaceBiomeCache(
-                minQX - padding, minQZ - padding,
-                minQX + sectionQuartSize + padding, minQZ + sectionQuartSize + padding);
     }
 
     @Override
