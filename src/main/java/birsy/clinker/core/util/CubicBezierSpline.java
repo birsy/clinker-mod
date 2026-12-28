@@ -1,12 +1,16 @@
 package birsy.clinker.core.util;
 
+import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.function.BiConsumer;
 
 public class CubicBezierSpline {
+    private static final ThreadLocal<Vector3f> SCRATCH_0 = ThreadLocal.withInitial(Vector3f::new),
+            SCRATCH_1 = ThreadLocal.withInitial(Vector3f::new);
     final Vector3f p0 = new Vector3f(), p1 = new Vector3f(),  p2 = new Vector3f(), p3 = new Vector3f();
 
     public CubicBezierSpline(Vector3fc p0, Vector3fc p1, Vector3fc p2, Vector3fc p3) {
@@ -26,7 +30,7 @@ public class CubicBezierSpline {
         this.p3.set(p3X, p3Y, p3Z);
     }
 
-    Vector3f at(float t, Vector3f result) {
+    public Vector3f at(float t, Vector3f result) {
         float u = 1.0F - t;
         float p0Fac = u * u * u;
         float p1Fac = 3 * u * u * t;
@@ -79,10 +83,37 @@ public class CubicBezierSpline {
         return true;
     }
 
-    private static final ThreadLocal<Vector3f> scratch0 = ThreadLocal.withInitial(Vector3f::new),
-                                               scratch1 = ThreadLocal.withInitial(Vector3f::new);
+    public float[] evenlySpacedT(float desiredSpacing, int lutSamples) {
+        if (lutSamples <= 0 || desiredSpacing <= 0f) return new float[]{0f, 1f};
+
+        Vector3f s0 = SCRATCH_0.get(), s1 = SCRATCH_1.get();
+        at(0, s0);
+
+        float[] arcLengths = new float[lutSamples + 1];
+        for (int i = 1; i <= lutSamples; i++) {
+            float t = (float) i / lutSamples;
+            at(t, s1);
+            arcLengths[i] = arcLengths[i - 1] + s0.distance(s1);
+            s0.set(s1);
+        }
+
+        float totalLength = arcLengths[lutSamples];
+        if (totalLength == 0f) return new float[]{0f};
+
+        int segments = Math.max(1, Math.round(totalLength / desiredSpacing));
+        float actualSpacing = totalLength / segments;
+
+        float[] result = new float[segments + 1];
+        result[0] = 0f;
+        for (int i = 1; i < segments; i++)
+            result[i] = arcLengthToT(arcLengths, lutSamples, i * actualSpacing);
+        result[segments] = 1f;
+
+        return result;
+    }
+
     public void forEachEvenlySpaced(float spacing, int lutSamples, BiConsumer<Vector3fc, Float> action) {
-        Vector3f s0 = scratch0.get(), s1 = scratch1.get();
+        Vector3f s0 = SCRATCH_0.get(), s1 = SCRATCH_1.get();
         at(0, s0);
 
         float[] arcLengths = new float[lutSamples + 1];
@@ -103,7 +134,7 @@ public class CubicBezierSpline {
         }
     }
 
-    private float arcLengthToT(float[] arcLengths, int lutSamples, float arcLength) {
+    private static float arcLengthToT(float[] arcLengths, int lutSamples, float arcLength) {
         if (arcLength <= 0f) return 0f;
         if (arcLength >= arcLengths[lutSamples]) return 1f;
 

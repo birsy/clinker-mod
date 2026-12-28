@@ -5,13 +5,13 @@ import birsy.clinker.client.render.ClinkerShaders;
 import birsy.clinker.client.render.world.OthershoreStormRenderHelper;
 import birsy.clinker.common.world.level.weather.ClientOthershoreWeatherSystem;
 import birsy.clinker.common.world.level.weather.OthershoreWeatherSystem;
-import birsy.clinker.core.Clinker;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import foundry.veil.api.client.render.VeilRenderSystem;
 import foundry.veil.api.client.render.framebuffer.AdvancedFbo;
 import foundry.veil.api.client.render.shader.program.ShaderProgram;
+import foundry.veil.impl.client.render.shader.VeilVanillaShaders;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -23,11 +23,6 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL11C;
 
 import java.util.List;
-
-import static com.mojang.blaze3d.platform.GlConst.GL_NEAREST;
-import static org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT;
-import static org.lwjgl.opengl.GL11C.GL_COLOR_BUFFER_BIT;
-import static org.lwjgl.opengl.GL11C.GL_TEXTURE_2D;
 
 public class OthershoreCloudRenderer {
     final List<CloudRendererHolder> cloudRenderers;
@@ -94,16 +89,14 @@ public class OthershoreCloudRenderer {
         AdvancedFbo mainFbo = AdvancedFbo.getMainFramebuffer();
         AdvancedFbo cloudFbo = VeilRenderSystem.renderer().getFramebufferManager().getFramebuffer(ClinkerFramebuffers.CLOUDS);
         cloudFbo.bind(true);
-        cloudFbo.clear(skyColor.x(), skyColor.y(), skyColor.z(), 0.0F, GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         RenderSystem.clearStencil(0x00);
-        GL11.glClear(GL11C.GL_STENCIL_BUFFER_BIT);
+        cloudFbo.clear(skyColor.x(), skyColor.y(), skyColor.z(), 0.0F, GL11C.GL_COLOR_BUFFER_BIT | GL11C.GL_DEPTH_BUFFER_BIT | GL11C.GL_STENCIL_BUFFER_BIT);
 
-        cloudFbo.bind(true);
         // copy depth from main framebuffer
         ShaderProgram depthBlitShader = VeilRenderSystem.setShader(ClinkerShaders.VEIL_BLIT_DEPTH);
         depthBlitShader.bind();
         depthBlitShader.setDefaultUniforms(VertexFormat.Mode.TRIANGLE_STRIP);
-        depthBlitShader.setTexture("DiffuseDepthSampler", GL_TEXTURE_2D, mainFbo.getDepthTextureAttachment().getId());
+        depthBlitShader.setTexture("DiffuseDepthSampler", GL11C.GL_TEXTURE_2D, mainFbo.getDepthTextureAttachment().getId());
         depthBlitShader.bindSamplers(0);
         RenderSystem.depthMask(true);
         RenderSystem.enableDepthTest();
@@ -147,6 +140,9 @@ public class OthershoreCloudRenderer {
 
         AdvancedFbo.unbind();
 
+        RenderSystem.stencilMask(0xFF);
+        GL11.glDisable(GL11C.GL_STENCIL_TEST);
+
         composite();
 
         RenderSystem.restoreGlState(backup);
@@ -157,24 +153,31 @@ public class OthershoreCloudRenderer {
         AdvancedFbo cloudCompositeFbo = VeilRenderSystem.renderer().getFramebufferManager().getFramebuffer(ClinkerFramebuffers.CLOUDS_COMPOSITE);
         cloudCompositeFbo.bind(true);
 
-        ShaderProgram shader = VeilRenderSystem.setShader(ClinkerShaders.CLOUD_COMPOSITE);
-        shader.bind();
-        shader.bindSamplers(0);
-        shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLE_STRIP);
+        ShaderProgram compositeShader = VeilRenderSystem.setShader(ClinkerShaders.CLOUD_COMPOSITE);
+        compositeShader.bind();
+        compositeShader.bindSamplers(0);
+        compositeShader.setDefaultUniforms(VertexFormat.Mode.TRIANGLE_STRIP);
         VeilRenderSystem.drawScreenQuad();
 
         AdvancedFbo.unbind();
         ShaderProgram.unbind();
         // copy it into the main framebuffer
         AdvancedFbo mainFbo = AdvancedFbo.getMainFramebuffer();
-        cloudCompositeFbo.bindRead();
-        mainFbo.bindDraw(true);
-        GlStateManager._glBlitFrameBuffer(
-                0, 0, cloudCompositeFbo.getWidth(), cloudCompositeFbo.getHeight(),
-                0, 0, mainFbo.getWidth(), mainFbo.getHeight(),
-                GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT,
-                GL_NEAREST
-        );
+        mainFbo.bind(true);
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(GL11C.GL_ALWAYS);
+
+        ShaderProgram blitShader = VeilRenderSystem.setShader(ClinkerShaders.BLIT_DEPTH_COLOR);
+        blitShader.bind();
+        blitShader.setDefaultUniforms(VertexFormat.Mode.TRIANGLE_STRIP);
+        blitShader.setTexture("DiffuseSampler", GL11C.GL_TEXTURE_2D, cloudCompositeFbo.getColorTextureAttachment(0).getId());
+        blitShader.setTexture("DiffuseDepthSampler", GL11C.GL_TEXTURE_2D, cloudCompositeFbo.getDepthTextureAttachment().getId());
+        blitShader.bindSamplers(0);
+        VeilRenderSystem.drawScreenQuad();
+        ShaderProgram.unbind();
+
+        RenderSystem.depthFunc(GL11C.GL_LEQUAL);
     }
 
     public VertexBuffer getBillboardVbo() { return billboardVbo; }

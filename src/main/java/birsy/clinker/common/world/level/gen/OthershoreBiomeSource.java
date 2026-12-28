@@ -9,6 +9,7 @@ import birsy.clinker.common.world.level.gen.system.biome.placement.resolver.Laye
 import birsy.clinker.common.world.level.gen.system.biome.placement.resolver.ProtoBiome;
 import birsy.clinker.common.world.level.gen.system.sampling.noise.FNLNoiseProvider;
 import birsy.clinker.common.world.level.gen.system.sampling.noise.NoiseProvider;
+import birsy.clinker.common.world.level.gen.system.sampling.noise.OpenSimplex2NoiseProvider;
 import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeature;
 import birsy.clinker.common.world.level.gen.system.worldfeature.WorldFeaturePlacement;
 import birsy.clinker.core.registry.ClinkerRegistries;
@@ -72,6 +73,89 @@ public class OthershoreBiomeSource extends BiomeSource {
     public static LayeredBiomeResolver createSurfaceBiomeResolver(Function<ResourceLocation, PositionalRandomFactory> randomState) {
         float scale = 1.5F;
         PositionalRandomFactory noiseRandom = randomState.apply(NoiseProvider.NOISE_GEN_SEED);
+
+        if (true) {
+            return LayeredBiomeResolver.builder(7)
+                    // shape layer
+                    .layer(
+                            ReplaceOperation.builder()
+                                    .noise(noiseRandom, OpenSimplex2NoiseProvider.createFbm("shelf_large", scale/12000F, 2))
+                                    .replaceAll().between(-0.05F, 0.05F).with(SEA)
+                                    .replaceAll().between(-0.055F, 0.055F).with(LOWER_SHELF)
+                                    .replaceAll().with(UPPER_SHELF)
+                                    .build(),
+                            ReplaceOperation.builder()
+                                    .noise(noiseRandom, OpenSimplex2NoiseProvider.createFbm("ocean", scale/3000F, 2))
+                                    .replaceAll().below(-0.5F).with(SEA)
+                                    .build(),
+                            ReplaceOperation.builder()
+                                    .noise(noiseRandom, OpenSimplex2NoiseProvider.createFbm("shelf", scale/2000F, 2))
+                                    .replace(UPPER_SHELF).between(-0.2F, 0.1F).with(LOWER_SHELF)
+                                    .build(),
+                            ReplaceOperation.builder()
+                                    .noise(noiseRandom, OpenSimplex2NoiseProvider.createFbm("plateaus", scale/2000F, 2))
+                                    .replace(UPPER_SHELF).above(0.7F).with(UPPER_SHELF_PLATEAU)
+                                    .replace(UPPER_SHELF).below(-0.7F).with(UPPER_SHELF_PLATEAU)
+                                    .build()
+                    )
+                    .zoom()
+                    .layer(new BiomeLayerOperations.RandomizeIntoNeighbor(0.5))
+                    .layer(new BiomeLayerOperations.Smooth())
+                    .zoom()
+                    // most of the actual biomes
+                    .layer(
+                            new BiomeLayerOperations.CreateBorders(
+                                    Set.of(UPPER_SHELF.get(), UPPER_SHELF_PLATEAU.get()),
+                                    Set.of(LOWER_SHELF.get()),
+                                    SHELF_BORDER.get()
+                            ),
+                            ReplaceOperation.builder()
+                                    .noise(noiseRandom, OpenSimplex2NoiseProvider.create("crackle", scale/1000F))
+                                    .replace(SHELF_BORDER).above(0.5F).with(SHELF_BORDER_CRACKLE)
+                                    .build(),
+                            ReplaceOperation.builder()
+                                    .replace(UPPER_SHELF).with(ASH_DUNES)
+                                    .build(),
+                            ReplaceOperation.builder()
+                                    .noise(noiseRandom, OpenSimplex2NoiseProvider.createFbm("ash_steppe", scale/3000F, 2))
+                                    .replace(ASH_DUNES).above(0.2F).with(ASH_STEPPE)
+                                    .build(),
+                            ReplaceOperation.builder()
+                                    .noise(noiseRandom, OpenSimplex2NoiseProvider.createFbm("heath", scale/3000F, 2))
+                                    .replace(ASH_DUNES, ASH_STEPPE).above(0.3F).with(HEATH)
+                                    .replace(LOWER_SHELF, SHELF_BORDER).above(0.4F).with(HEATH_THICKET)
+                                    .build(),
+                            ReplaceOperation.builder()
+                                    .noise(noiseRandom, OpenSimplex2NoiseProvider.createFbm("swamp", scale/1000F, 3))
+                                    .replace(SEA).above(0.3F).with(BRINE_SWAMP)
+                                    .build()
+                    )
+                    .zoom()
+                    .layer(new BiomeLayerOperations.Expand(SHELF_BORDER.get(), SHELF_BORDER_CRACKLE.get()))
+                    .layer(new BiomeLayerOperations.RandomizeIntoNeighbor(1))
+                    .layer(new BiomeLayerOperations.Smooth())
+                    .layer(
+                            new BiomeLayerOperations.Erode(SHELF_BORDER.get(), SHELF_BORDER_CRACKLE.get()),
+                            new BiomeLayerOperations.CreateBorders(
+                                    Set.of(UPPER_SHELF.get(), UPPER_SHELF_PLATEAU.get(),
+                                            LOWER_SHELF.get(), SHELF_BORDER.get(), ASH_DUNES.get(), ASH_STEPPE.get(), HEATH.get(), HEATH_THICKET.get()),
+                                    Set.of(SEA.get(), BRINE_SWAMP.get()),
+                                    BEACH.get()
+                            ),
+                            ReplaceOperation.builder()
+                                    .noise(noiseRandom, OpenSimplex2NoiseProvider.create("beachiness", scale/500F))
+                                    .replace(BEACH).above(0.0F).with(LOWER_SHELF)
+                                    .build()
+                    )
+                    .zoom()
+                    .layer(new BiomeLayerOperations.RandomizeIntoNeighbor(1))
+                    .zoom()
+                    .layer(new BiomeLayerOperations.RandomizeIntoNeighbor(1))
+                    .layer(new BiomeLayerOperations.Smooth())
+                    // final smooth op, to remove any weird micro-biomes
+                    .layer(new BiomeLayerOperations.Smooth())
+                    .build(randomState);
+        }
 
         return LayeredBiomeResolver.builder(7)
                 // shape layer

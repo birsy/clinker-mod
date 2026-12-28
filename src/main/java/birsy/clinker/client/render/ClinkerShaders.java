@@ -50,6 +50,7 @@ public class ClinkerShaders {
     public static final ResourceLocation HALATION = Clinker.resource("halation");
 
     public static final ResourceLocation FOG_LAYER = Clinker.resource("fog_layer");
+    public static final ResourceLocation BLIT_DEPTH_COLOR = Clinker.resource("blit_depth_color");
     public static final ResourceLocation VEIL_BLIT_DEPTH = Veil.veilPath("blit_depth");
 
     // vanilla shaders

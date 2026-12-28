@@ -101,7 +101,7 @@ public class CrackleCaveWorldFeature extends CylindricalBoundsWorldFeature<Crack
                             Math.min(tubeRadius, heightOffset) / maxTubeRadius
                     );
 
-                    return MathUtils.smoothMax(filled, crackleCaveDistance, 3);
+                    return Math.max(filled, crackleCaveDistance);
                 });
     }
 

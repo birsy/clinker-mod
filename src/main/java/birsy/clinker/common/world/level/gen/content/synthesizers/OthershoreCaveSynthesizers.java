@@ -1,6 +1,7 @@
 package birsy.clinker.common.world.level.gen.content.synthesizers;
 
 import birsy.clinker.common.world.level.gen.system.sampling.noise.NoiseProvider;
+import birsy.clinker.common.world.level.gen.system.sampling.noise.OpenSimplex2NoiseProvider;
 import birsy.clinker.common.world.level.gen.system.sampling.noise.VoronoiNoiseProvider;
 import birsy.clinker.common.world.level.gen.system.sampling.synthesizer.Synthesizer;
 import birsy.clinker.common.world.level.gen.system.sampling.field.InterpolatingFieldResolution;
@@ -63,9 +64,8 @@ public class OthershoreCaveSynthesizers {
             });
 
     public static final Synthesizer NOODLES = Synthesizer.builder("cave_noodles")
-            .withNoises(FNLNoiseProvider.create("cave_noodle_a"), FNLNoiseProvider.create("cave_noodle_b"),
-                       FNLNoiseProvider.create("cave_noodle_c"), FNLNoiseProvider.create("cave_noodle_d"))
-            //.withDependencies(SPELEOTHEMS)
+            .withNoises(OpenSimplex2NoiseProvider.create("cave_noodle_a"), OpenSimplex2NoiseProvider.create("cave_noodle_b"),
+                    OpenSimplex2NoiseProvider.create("cave_noodle_c"), OpenSimplex2NoiseProvider.create("cave_noodle_d"))
             .withRange(AQUIFER_MAX_HEIGHT, Integer.MAX_VALUE)
             .withDefaultValue(-100)
             .build(InterpolatingFieldResolution.COARSE, (ctx) -> {
@@ -85,10 +85,6 @@ public class OthershoreCaveSynthesizers {
 
                 float noodleCaves = Math.max(sumOfSquaresA, sumOfSquaresB);
                 return MathUtils.smoothMin(noodleCaves, ctx.y() - AQUIFER_MAX_HEIGHT, 5);
-//                float speleothem = ctx.dependentValue(0);
-//                speleothem = MathUtils.smoothMin(speleothem, 0, 3);
-//
-//                return MathUtils.smoothMin(noodleCaves + speleothem * 5, ctx.y() - AQUIFER_MAX_HEIGHT, 5);
             });
 
     public static final Synthesizer LEDGIFIED_NOODLES = Synthesizer.builder("ledgified_cave_noodles")
