@@ -174,6 +174,29 @@ public class ClinkerItems
     public static final DeferredItem<DeferredSpawnEggItem> SLAB_CRAB_SPAWN_EGG = ITEMS.register("slab_crab_spawn_egg",
             () -> new DeferredSpawnEggItem(ClinkerEntities.SLAB_CRAB, 0xb3b2ac, 0xc89183, new Item.Properties()));
 
+    // debug
+    private static final Component ENTITY_AI_WARNING_TEXT = Component.literal("WARNING! This might break some entity's AI until they die.");
+    public static final DeferredItem<Item> DEBUG_ENTITY_ATTRACTOR = ITEMS.registerSimpleItem("debug_entity_attractor", new Item.Properties()
+            .component(DataComponents.LORE, new ItemLore(
+                    List.of(Component.literal("Forces some Clinker entities to become attracted to the player's position."), ENTITY_AI_WARNING_TEXT)
+            ))
+            .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true)
+            .stacksTo(1)
+    );
+    public static final DeferredItem<Item> DEBUG_ENTITY_POINTER = ITEMS.registerSimpleItem("debug_entity_pointer", new Item.Properties()
+            .component(DataComponents.LORE, new ItemLore(
+                    List.of(Component.literal("Forces some Clinker entities to become attracted to the player's look target."), ENTITY_AI_WARNING_TEXT)
+            ))
+            .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true)
+            .stacksTo(1)
+    );
+    public static final DeferredItem<Item> DEBUG_ENTITY_STRAFER = ITEMS.registerSimpleItem("debug_entity_strafer", new Item.Properties()
+            .component(DataComponents.LORE, new ItemLore(
+                    List.of(Component.literal("Forces some Clinker entities to strafe around the player's position."), ENTITY_AI_WARNING_TEXT)
+            ))
+            .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true)
+            .stacksTo(1)
+    );
 
     @SubscribeEvent
     public static void registerClientItemExtensions(RegisterClientExtensionsEvent event) {

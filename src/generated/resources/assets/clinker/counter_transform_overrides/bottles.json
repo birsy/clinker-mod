@@ -3,7 +3,8 @@
     "minecraft:glass_bottle",
     "minecraft:experience_bottle",
     "minecraft:honey_bottle",
-    "minecraft:ominous_bottle"
+    "minecraft:ominous_bottle",
+    "clinker:mysterious_brew"
   ],
   "stack_offset": [
     0.0,

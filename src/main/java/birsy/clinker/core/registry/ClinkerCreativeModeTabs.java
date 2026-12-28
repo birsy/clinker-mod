@@ -218,7 +218,6 @@ public class ClinkerCreativeModeTabs {
         pOutput.accept(GOURD.get());
         pOutput.accept(CARVED_GOURD.get());
     }
-
     public static void addItems(CreativeModeTab.ItemDisplayParameters pParameters, CreativeModeTab.Output pOutput) {
         pOutput.accept(ALCHEMY_BOOK.get());
         pOutput.accept(PECULIAR_MIRROR.get());

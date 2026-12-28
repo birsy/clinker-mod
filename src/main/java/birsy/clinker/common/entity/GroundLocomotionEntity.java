@@ -9,6 +9,7 @@ import birsy.clinker.common.networking.packet.ClientboundMobLocomotionSyncPacket
 import birsy.clinker.common.networking.packet.debug.ClientboundBrainDebugPacket;
 import birsy.clinker.common.networking.packet.debug.ClientboundPathfindingDebugPacket;
 import birsy.clinker.core.Clinker;
+import birsy.clinker.core.registry.ClinkerItems;
 import net.minecraft.SharedConstants;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
@@ -123,7 +124,8 @@ public class GroundLocomotionEntity<E extends GroundLocomotionEntity<E>> extends
 
     @Override
     protected void customServerAiStep() {
-        if (SharedConstants.IS_RUNNING_IN_IDE) this.debugMove();
+        this.debugMove();
+
         this.setYya(locomotionVector.y);
         if (this.locomotionVector.x != 0 || this.locomotionVector.y != 0 || this.locomotionVector.z != 0)
             this.setSpeed(0.5F);
@@ -211,18 +213,18 @@ public class GroundLocomotionEntity<E extends GroundLocomotionEntity<E>> extends
 
     private void debugMove() {
         float maxSpeed = 0.8F;
-        Player target = EntityRetrievalUtil.getNearestEntity(this, 40.0F, (entity -> entity instanceof Player));
+        Player target = EntityRetrievalUtil.getNearestEntity(this, 32.0F, entity -> entity instanceof Player);
 
         if (target == null) return;
 
         // approach player
-        if (target.getMainHandItem().is(Items.CARROT_ON_A_STICK)) {
+        if (target.getMainHandItem().is(ClinkerItems.DEBUG_ENTITY_ATTRACTOR.get())) {
             this.moveTowardsPosition(target.getX(), target.getY(), target.getZ(), maxSpeed, this.getBbWidth() * 1.8F);
             this.getLookControl().setLookAt(target);
             return;
         }
         // approach point
-        if (target.getMainHandItem().is(Items.ARROW)) {
+        if (target.getMainHandItem().is(ClinkerItems.DEBUG_ENTITY_POINTER.get())) {
             BlockHitResult result = this.level().clip(new ClipContext(
                     target.getEyePosition(),
                     target.getEyePosition().add(target.getLookAngle().scale(40.0F)),
@@ -237,7 +239,7 @@ public class GroundLocomotionEntity<E extends GroundLocomotionEntity<E>> extends
             }
         }
         // strafe
-        if (target.getMainHandItem().is(Items.STRING)) {
+        if (target.getMainHandItem().is(ClinkerItems.DEBUG_ENTITY_STRAFER.get())) {
             Vec3 targetPos = target.getEyePosition();
             this.lookAt(EntityAnchorArgument.Anchor.EYES, targetPos);
             this.getLookControl().setLookAt(target);
