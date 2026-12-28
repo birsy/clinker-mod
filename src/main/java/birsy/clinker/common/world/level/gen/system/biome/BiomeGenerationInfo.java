@@ -19,12 +19,13 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 public record BiomeGenerationInfo(ResourceKey<Biome> biomeKey,
-                                  Supplier<BlockState> seaBlock, int seaLevel,
+                                  Supplier<BlockState> seaBlock,
+                                  int seaLevel, int verticalExtent,
                                   SurfaceShape shaper,
                                   SurfaceDecorator decorator) {
     public static final BiomeGenerationInfo DEFAULT = new BiomeGenerationInfo(
             Biomes.THE_VOID,
-            Blocks.WATER::defaultBlockState, OthershoreGenerationConstants.SEA_HEIGHT,
+            Blocks.WATER::defaultBlockState, OthershoreGenerationConstants.SEA_HEIGHT, 20,
             new FlatWithCliffsSurfaceShape(OthershoreGenerationConstants.SEA_HEIGHT + 20, OthershoreGenerationConstants.SEA_HEIGHT),
             new NoOpSurfaceDecorator()
     );
@@ -42,10 +43,11 @@ public record BiomeGenerationInfo(ResourceKey<Biome> biomeKey,
     }
 
     public static class Builder {
-        private Supplier<BlockState> seaBlock = DEFAULT.seaBlock();
+        Supplier<BlockState> seaBlock = DEFAULT.seaBlock();
+        SurfaceShape shaper = DEFAULT.shaper();
+        SurfaceDecorator decorator = DEFAULT.decorator();
         int seaLevel = DEFAULT.seaLevel();
-        private SurfaceShape shaper = DEFAULT.shaper();
-        private SurfaceDecorator decorator = DEFAULT.decorator();
+        int verticalExtent = DEFAULT.verticalExtent();
 
         public Builder seaFluid(Supplier<BlockState> state) {
             this.seaBlock = state;
@@ -53,6 +55,10 @@ public record BiomeGenerationInfo(ResourceKey<Biome> biomeKey,
         }
         public Builder seaLevel(int level) {
             this.seaLevel = level;
+            return this;
+        }
+        public Builder verticalExtent(int offset) {
+            this.verticalExtent = offset;
             return this;
         }
         public Builder surfaceShape(SurfaceShape shaper) {
@@ -72,7 +78,7 @@ public record BiomeGenerationInfo(ResourceKey<Biome> biomeKey,
         }
 
         public BiomeGenerationInfo build(ResourceKey<Biome> biomeKey) {
-            return new BiomeGenerationInfo(biomeKey, seaBlock, seaLevel, shaper, decorator);
+            return new BiomeGenerationInfo(biomeKey, seaBlock, seaLevel, verticalExtent, shaper, decorator);
         }
     }
 }

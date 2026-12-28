@@ -158,12 +158,14 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
 
                 List<SurfaceBiomeSpan> column = new ArrayList<>(3);
                 Holder<Biome> own = surfaceBiomes.retrieve(x, z);
+                BiomeGenerationInfo ownInfo = BiomeGenerationInfo.fromBiome(own);
+                int top = ownInfo.shaper().minSurfaceY + ownInfo.verticalExtent();
                 column.add(new SurfaceBiomeSpan(own, Integer.MIN_VALUE));
-                int top = BiomeGenerationInfo.fromBiome(own).shaper().maxSurfaceY;
 
                 for (Vector2ic offset : BIOME_SPREAD_OFFSETS) {
                     Holder<Biome> other = surfaceBiomes.retrieve(x + offset.x(), z + offset.y());
-                    int otherTop = BiomeGenerationInfo.fromBiome(other).shaper().maxSurfaceY;
+                    BiomeGenerationInfo otherInfo = BiomeGenerationInfo.fromBiome(other);
+                    int otherTop = otherInfo.shaper().minSurfaceY + otherInfo.verticalExtent();
 
                     if (otherTop > top) {
                         column.add(new SurfaceBiomeSpan(other, top + 1));
@@ -265,7 +267,7 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
         WorldFeatureSet worldFeatures = ((MetaChunkMapHolder) (Object) randomState).clinker$metaChunkMap()
                 .getWorldFeatures(minX, minZ, wfrContext);
 
-        int fluidCellWidth = 8, fluidCellHeight = 12;
+        int fluidCellWidth = 4, fluidCellHeight = 12;
 
         // the ultimate goal of biome construction will be to create the master Surface Synthesizer...
         int biomeMapPadding = surfaceShapeSystem.getBiomeCachePadding(fluidCellWidth * 2);

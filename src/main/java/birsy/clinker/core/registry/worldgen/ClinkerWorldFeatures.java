@@ -37,7 +37,9 @@ public final class ClinkerWorldFeatures {
         public static final DeferredHolder<WorldFeature.Type<?,?>, OreVeinWorldFeature.Type> LEAD_ORE_VEIN =
                 WORLD_FEATURE_TYPES.register("lead_ore_vein", () -> new OreVeinWorldFeature.Type(0,
                         new OreVeinWorldFeature.Configuration(
-                                () -> ClinkerBlocks.LEAD_ORE.get().defaultBlockState(), () -> ClinkerBlocks.RAW_LEAD_BLOCK.get().defaultBlockState(),
+                                () -> ClinkerBlocks.LEAD_ORE.get().defaultBlockState(),
+                                () -> ClinkerBlocks.RAW_LEAD_BLOCK.get().defaultBlockState(),
+                                () -> ClinkerBlocks.CALAMINE.get().defaultBlockState(),
                                 UniformInt.of(25, 50),
                                 TrapezoidHeight.of(
                                         VerticalAnchor.absolute(OthershoreGenerationConstants.AQUIFER_MAX_HEIGHT + 20),

@@ -23,6 +23,7 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
 import net.minecraft.world.level.levelgen.WorldGenerationContext;
 import net.minecraft.world.level.levelgen.heightproviders.HeightProvider;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -60,7 +61,7 @@ public class OreVeinWorldFeature extends CylindricalBoundsWorldFeature<OreVeinWo
 
     @Override
     public void modifySurfaceDecoration(WorldGenLevel level, ChunkAccess chunk, WorldFeatureGenerationContext worldContext) {
-        BlockState ore = configuration.ore.get(), core = configuration.core.get();
+        BlockState ore = configuration.ore.get(), core = configuration.core.get(), filler = configuration.filler == null ? null : configuration.filler.get();
         float veinThickness = configuration.veinThickness();
 
         ChunkPos chunkPos = worldContext.chunkPos();
@@ -103,20 +104,21 @@ public class OreVeinWorldFeature extends CylindricalBoundsWorldFeature<OreVeinWo
                         BlockState currentState = section.getBlockState(sX, sY, sZ);
                         if (!currentState.is(ClinkerTags.Blocks.OTHERSHORE_ORE_REPLACEABLES)) continue;
 
-                        if (random.nextInt(3) != 0) continue;
-
                         float noise = tubeNoiseRetriever.retrieve(x, y, z);
-                        if (noise >= 0) continue;
+                        if (noise >= 2) continue;
 
-                        BlockState veinState = -noise >= veinThickness * 0.43F && random.nextInt(3) == 0 ? core : ore;
-                        section.setBlockState(sX, sY, sZ, veinState, false);
+                        BlockState veinState = filler;
+                        if (random.nextInt(3) == 0 && noise >= 0)
+                            veinState = -noise >= veinThickness * 0.43F && random.nextInt(3) == 0 ? core : ore;
+                        if (veinState != null)
+                            section.setBlockState(sX, sY, sZ, veinState, false);
                     }
                 }
             }
         }
     }
 
-    public record Configuration(Supplier<BlockState> ore, Supplier<BlockState> core,
+    public record Configuration(Supplier<BlockState> ore, Supplier<BlockState> core, @Nullable Supplier<BlockState> filler,
                                 IntProvider horizontalRadius, HeightProvider centerY, IntProvider verticalRadius,
                                 VerticalAnchor minY, VerticalAnchor maxY, float veinThickness) {}
 
