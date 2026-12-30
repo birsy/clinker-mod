@@ -1,6 +1,8 @@
+<div align="center">
+<img src="https://cdn.modrinth.com/data/cached_images/85b5dddbad608d7dd037dd850bc0487bfbd1e310_0.webp" alt="CLINKER's logo, above the desolate OTHERSHORE's landscape.">
+</div>
 
-clinker
-=======
+---
 
 "Magic" mod, featuring a new dimension.
 
@@ -8,7 +10,7 @@ Lots of interesting tech poured into this one...
 
 Feel free to take a look.
 
-
+---
 
 You can find the mod here, if you'd like:
 
