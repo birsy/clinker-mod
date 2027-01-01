@@ -11,6 +11,6 @@ import java.util.function.Consumer;
 public abstract class SurfaceDecorator {
     public void initialize() {}
     public void declareDependencies(Consumer<NoiseProvider> consumer) {}
-    @Nullable public BlockState getFillBlock(BlockPos pos, NoiseSampler[] samplers) { return null; }
+    @Nullable public BlockState getFillBlock(int x, int y, int z, NoiseSampler[] samplers) { return null; }
     public abstract void decorateSurface(BlockPos.MutableBlockPos pos, SurfaceDecorationContext ctx);
 }

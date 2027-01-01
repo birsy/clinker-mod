@@ -100,8 +100,10 @@ public class ClinkerBiomeGenerationInfo {
                                     OthershoreGenerationConstants.SEA_HEIGHT + 3,
                                     OthershoreGenerationConstants.SEA_HEIGHT + 4,
                                     () -> ClinkerBlocks.SALT_GRAVEL.get().defaultBlockState(),
-                                    () -> ClinkerBlocks.BRIMSTONE.get().defaultBlockState()
+                                    () -> ClinkerBlocks.BRIMSTONE.get().defaultBlockState(),
+                                    () -> ClinkerBlocks.CALC.get().defaultBlockState()
                             ))
+                            .verticalExtent(32)
             );
     public static final DeferredHolder<BiomeGenerationInfo, BiomeGenerationInfo> BRINE_SWAMP =
             register(ClinkerBiomes.BRINE_SWAMP,
@@ -110,6 +112,7 @@ public class ClinkerBiomeGenerationInfo {
                                     OthershoreGenerationConstants.SEA_HEIGHT - 4,
                                     OthershoreGenerationConstants.SEA_HEIGHT - 4))
                             .decorator(new BrineSwampSurfaceDecorator(OthershoreGenerationConstants.SEA_HEIGHT))
+                            .verticalExtent(32)
             );
     public static final DeferredHolder<BiomeGenerationInfo, BiomeGenerationInfo> SEA =
             register(ClinkerBiomes.TEMPLATE_SEA,
@@ -122,8 +125,10 @@ public class ClinkerBiomeGenerationInfo {
                                     OthershoreGenerationConstants.SEA_HEIGHT + 3,
                                     OthershoreGenerationConstants.SEA_HEIGHT + 4,
                                     () -> ClinkerBlocks.SALT_GRAVEL.get().defaultBlockState(),
-                                    () -> ClinkerBlocks.BRIMSTONE.get().defaultBlockState()
+                                    () -> ClinkerBlocks.BRIMSTONE.get().defaultBlockState(),
+                                    () -> ClinkerBlocks.CALC.get().defaultBlockState()
                             ))
+                            .verticalExtent(32)
             );
     
     public static DeferredHolder<BiomeGenerationInfo, BiomeGenerationInfo> register(ResourceKey<Biome> biome, BiomeGenerationInfo.Builder builder) {

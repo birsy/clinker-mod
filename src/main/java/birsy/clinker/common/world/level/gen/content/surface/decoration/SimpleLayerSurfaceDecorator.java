@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -18,14 +19,19 @@ import static birsy.clinker.common.world.level.gen.content.surface.decoration.Su
 
 public class SimpleLayerSurfaceDecorator extends SurfaceDecorator {
     final int minLayerHeight, maxLayerHeight;
-    final Supplier<BlockState> surfaceStateProvider, soilStateProvider;
-    BlockState surfaceState, soilState;
+    final Supplier<BlockState> surfaceStateProvider, soilStateProvider, fillStateProvider;
+    BlockState surfaceState, soilState, fillState;
 
-    public SimpleLayerSurfaceDecorator(int minLayerHeight, int maxLayerHeight, Supplier<BlockState> surfaceState, Supplier<BlockState> soilState) {
+    public SimpleLayerSurfaceDecorator(int minLayerHeight, int maxLayerHeight, Supplier<BlockState> surfaceState, Supplier<BlockState> soilState, Supplier<BlockState> fillState) {
         this.minLayerHeight = minLayerHeight;
         this.maxLayerHeight = maxLayerHeight;
         this.surfaceStateProvider = surfaceState;
         this.soilStateProvider = soilState;
+        this.fillStateProvider = fillState;
+    }
+
+    public SimpleLayerSurfaceDecorator(int minLayerHeight, int maxLayerHeight, Supplier<BlockState> surfaceState, Supplier<BlockState> soilState) {
+        this(minLayerHeight, maxLayerHeight, surfaceState, soilState, () -> null);
     }
 
     @Override
@@ -33,11 +39,17 @@ public class SimpleLayerSurfaceDecorator extends SurfaceDecorator {
         super.initialize();
         this.surfaceState = surfaceStateProvider.get();
         this.soilState = soilStateProvider.get();
+        this.fillState = fillStateProvider.get();
     }
 
     @Override
     public void declareDependencies(Consumer<NoiseProvider> consumer) {
         consumer.accept(FNLNoiseProvider.create("surface_height_noise"));
+    }
+
+    @Override
+    public @Nullable BlockState getFillBlock(int x, int y, int z, NoiseSampler[] samplers) {
+        return fillState;
     }
 
     @Override

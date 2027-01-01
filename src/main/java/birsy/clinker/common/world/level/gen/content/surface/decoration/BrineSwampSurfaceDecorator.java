@@ -8,7 +8,6 @@ import birsy.clinker.common.world.level.gen.system.surface.decoration.SurfaceDec
 import birsy.clinker.core.registry.ClinkerBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
@@ -40,11 +39,8 @@ public class BrineSwampSurfaceDecorator extends SurfaceDecorator {
     }
 
     @Override
-    public @Nullable BlockState getFillBlock(BlockPos pos, NoiseSampler[] samplers) {
-        float noise = samplers[0].sample(pos.getX() / 100.0F, pos.getY() / 10.0F, pos.getZ() / 100.0F);
-        int y = pos.getY();
-        if (y < calcHeight + noise * 16.0F && y > 110 + noise * 9.0F) return this.calc;
-        return null;
+    public @Nullable BlockState getFillBlock(int x, int y, int z, NoiseSampler[] samplers) {
+        return this.calc;
     }
 
     @Override
@@ -60,7 +56,7 @@ public class BrineSwampSurfaceDecorator extends SurfaceDecorator {
         if (pos.getY() < seaLevel + 6 + noise5 * 3) {
             if (pos.getY() == seaLevel && waterloggingNoise > 0 && ctx.maxUpwardsOffset() <= 0) {
                 surfaceBlock = saltGravel;
-            }else {
+            } else {
                 boolean isBorder = ctx.maxDownwardsOffset() >= 1;
                 isBorder = (isBorder && noise3 > 0) || ctx.maxDownwardsOffset() >= 2;
 

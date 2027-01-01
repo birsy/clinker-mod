@@ -5,6 +5,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import net.minecraft.Util;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.levelgen.PositionalRandomFactory;
 
 import java.util.function.Function;
 
@@ -13,6 +14,10 @@ public interface NoiseProvider {
     String name();
     NoiseSampler fromRandom(RandomSource random);
 
+    default NoiseSampler fromRandom(PositionalRandomFactory factory) {
+        return this.fromRandom(factory.fromHashOf(name()));
+    }
+
     record SimpleNoiseProvider(String name, Function<RandomSource, NoiseSampler> provider) implements NoiseProvider {
         @Override
         public NoiseSampler fromRandom(RandomSource random) {
@@ -20,14 +25,13 @@ public interface NoiseProvider {
         }
     }
 
-    record MemoizedNoiseProvider(String name, Function<RandomSource, NoiseSampler> provider) implements NoiseProvider {
+    record MemoizedNoiseProvider(String name, ThreadLocal<Function<RandomSource, NoiseSampler>> provider) implements NoiseProvider {
         public MemoizedNoiseProvider(String name, Function<RandomSource, NoiseSampler> provider) {
-            this.name = name;
-            this.provider = Util.memoize(provider);
+            this(name, ThreadLocal.withInitial(() -> Util.memoize(provider)));
         }
         @Override
         public NoiseSampler fromRandom(RandomSource random) {
-            return provider.apply(random);
+            return provider.get().apply(random);
         }
     }
 }

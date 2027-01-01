@@ -40,6 +40,8 @@ public class OpenSimplex2 {
     private static final float RSQUARED_3D = 0.6f;
     private static final float RSQUARED_4D = 0.6f;
 
+    private static final long SEED_OFFSET_1 = 0x6C8E9CF570932BD5L;
+    private static final long SEED_OFFSET_2 = 0x2545F4914F6CDD1DL;
 
     /*
      * Noise Evaluators
@@ -274,6 +276,82 @@ public class OpenSimplex2 {
         return value;
     }
 
+    public static float[] noise3x3_ImproveXZ(long seed, double x, double y, double z, float[] out) {
+        double xz = x + z;
+        double s2 = xz * ROTATE_3D_ORTHOGONALIZER;
+        double yy = y * ROOT3OVER3;
+        noise3x3_UnrotatedBase(seed, x + s2 + yy, xz * -ROOT3OVER3 + yy, z + s2 + yy, out);
+        return out;
+    }
+
+    private static void noise3x3_UnrotatedBase(long seed, double xr, double yr, double zr, float[] out) {
+        long seed1 = seed ^ SEED_OFFSET_1, seed2 = seed ^ SEED_OFFSET_2;
+
+        int xrb = fastRound(xr), yrb = fastRound(yr), zrb = fastRound(zr);
+        float xri = (float)(xr - xrb), yri = (float)(yr - yrb), zri = (float)(zr - zrb);
+        int xNSign = (int)(-1.0f - xri) | 1, yNSign = (int)(-1.0f - yri) | 1, zNSign = (int)(-1.0f - zri) | 1;
+        float ax0 = xNSign * -xri, ay0 = yNSign * -yri, az0 = zNSign * -zri;
+        long xrbp = xrb * PRIME_X, yrbp = yrb * PRIME_Y, zrbp = zrb * PRIME_Z;
+
+        float value0 = 0, value1 = 0, value2 = 0;
+        float a = (RSQUARED_3D - xri * xri) - (yri * yri + zri * zri);
+        for (int l = 0; ; l++) {
+            if (a > 0) {
+                float f = (a * a) * (a * a);
+                value0 += f * grad(seed, xrbp, yrbp, zrbp, xri, yri, zri);
+                value1 += f * grad(seed1, xrbp, yrbp, zrbp, xri, yri, zri);
+                value2 += f * grad(seed2, xrbp, yrbp, zrbp, xri, yri, zri);
+            }
+
+            long xp = xrbp, yp = yrbp, zp = zrbp;
+            float dx = xri, dy = yri, dz = zri;
+            float b = a;
+            if (ax0 >= ay0 && ax0 >= az0) {
+                b += ax0 + ax0;
+                xp -= xNSign * PRIME_X;
+                dx += xNSign;
+            } else if (ay0 > ax0 && ay0 >= az0) {
+                b += ay0 + ay0;
+                yp -= yNSign * PRIME_Y;
+                dy += yNSign;
+            } else {
+                b += az0 + az0;
+                zp -= zNSign * PRIME_Z;
+                dz += zNSign;
+            }
+            if (b > 1) {
+                b -= 1;
+                float f = (b * b) * (b * b);
+                value0 += f * grad(seed, xp, yp, zp, dx, dy, dz);
+                value1 += f * grad(seed1, xp, yp, zp, dx, dy, dz);
+                value2 += f * grad(seed2, xp, yp, zp, dx, dy, dz);
+            }
+
+            if (l == 1) break;
+
+            ax0 = 0.5f - ax0;
+            ay0 = 0.5f - ay0;
+            az0 = 0.5f - az0;
+            xri = xNSign * ax0;
+            yri = yNSign * ay0;
+            zri = zNSign * az0;
+            a += (0.75f - ax0) - (ay0 + az0);
+            xrbp += (xNSign >> 1) & PRIME_X;
+            yrbp += (yNSign >> 1) & PRIME_Y;
+            zrbp += (zNSign >> 1) & PRIME_Z;
+            xNSign = -xNSign;
+            yNSign = -yNSign;
+            zNSign = -zNSign;
+            seed ^= SEED_FLIP_3D;
+            seed1 ^= SEED_FLIP_3D;
+            seed2 ^= SEED_FLIP_3D;
+        }
+
+        out[0] = value0;
+        out[1] = value1;
+        out[2] = value2;
+    }
+
     /**
      * 4D OpenSimplex2 noise, with XYZ oriented like noise3_ImproveXY
      * and W for an extra degree of freedom. W repeats eventually.
@@ -483,7 +561,6 @@ public class OpenSimplex2 {
     private static float[] GRADIENTS_3D;
     private static float[] GRADIENTS_4D;
     static {
-
         GRADIENTS_2D = new float[N_GRADS_2D * 2];
         float[] grad2 = {
                 0.38268343236509f,   0.923879532511287f,

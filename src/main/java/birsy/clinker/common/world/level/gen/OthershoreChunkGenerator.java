@@ -78,7 +78,7 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
     public OthershoreChunkGenerator(HolderGetter<Biome> biomeGetter, OthershoreBiomeSource biomeSource) {
         super(biomeSource);
         this.biomeList = biomeSource.biomeList;
-        this.surfaceDecorationSystem = new SurfaceDecorationSystem(ClinkerBlocks.BRIMSTONE.get().defaultBlockState(), biomeList);
+        this.surfaceDecorationSystem = new SurfaceDecorationSystem(biomeList);
         this.surfaceShapeSystem = new SurfaceShapeSystem();
         biomeSource.initFromChunkGenerator(this);
     }
@@ -523,7 +523,7 @@ public class OthershoreChunkGenerator extends ChunkGenerator {
         }
     }
     private void createBarrierrockLayer(ChunkAccess chunk, PositionalRandomFactory random, BlockPos.MutableBlockPos pos, int minX, int minY, int minZ) {
-        NoiseSampler barrierRockSampler = FNLNoiseProvider.create("barrierRock").fromRandom(random.fromHashOf("barrierRock"));
+        NoiseSampler barrierRockSampler = FNLNoiseProvider.create("barrierRock").fromRandom(random);
         for (int x = 0; x < 16; x++) {
             pos.setX(minX + x);
             for (int z = 0; z < 16; z++) {
